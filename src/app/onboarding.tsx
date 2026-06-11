@@ -118,9 +118,9 @@ function StepHero() {
         <View style={[styles.orbXs, { bottom: -4, left: 4 }]} />
       </View>
 
-      <Text style={[Type.h1, styles.heroTitle]}>퀀트랩</Text>
+      <Text style={[Type.h1, styles.heroTitle]}>Setario</Text>
       <Text style={[Type.body2, styles.heroSubtitle]}>
-        전략이 대신 일하게.{'\n'}BMB-LAB 주식 자동매매 시뮬레이터
+        전략을 세팅하면, 시장이 답한다.{'\n'}BMB-LAB 주식 자동매매 시뮬레이터
       </Text>
 
       {/* 기능 뱃지 */}

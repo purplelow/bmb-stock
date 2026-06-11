@@ -1,5 +1,5 @@
 /**
- * 퀀트랩(QuantLab) 디자인 시스템 토큰 — BMB-LAB
+ * 세타리오(Setario) 디자인 시스템 토큰 — BMB-LAB
  * 자체 팔레트: 딥 퍼플 브랜드 + 매수 빨강 / 매도 파랑 (한국 증시 관례)
  * 폰트: Pretendard (Regular 400 / Medium 500 / SemiBold 600 / Bold 700, SIL OFL)
  */
@@ -61,7 +61,7 @@ const t = (
   letterSpacing = 0,
 ): TextStyle => ({ fontFamily, fontSize, lineHeight, letterSpacing });
 
-/** 퀀트랩 타이포 스케일 (Headline1 22/SemiBold ~ Caption1 12/Regular) */
+/** 세타리오 타이포 스케일 (Headline1 22/SemiBold ~ Caption1 12/Regular) */
 export const Type = {
   h1: t(Fonts.semiBold, 22, 30, -0.4),
   h2: t(Fonts.semiBold, 18, 26),

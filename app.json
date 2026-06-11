@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "퀀트랩",
-    "slug": "quantlab",
+    "name": "세타리오",
+    "slug": "setario",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "quantlab",
+    "scheme": "setario",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.bmblab.quantlab",
+      "bundleIdentifier": "com.bmblab.setario",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false

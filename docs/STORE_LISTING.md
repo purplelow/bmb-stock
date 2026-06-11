@@ -1,4 +1,4 @@
-# 퀀트랩(QuantLab) App Store 상점 등록 문구
+# 세타리오(Setario) App Store 상점 등록 문구
 
 > **작성일**: 2026년 6월 11일  
 > **용도**: Apple App Store 메타데이터  
@@ -10,7 +10,7 @@
 
 | 항목 | 값 |
 |------|-----|
-| **앱 이름** | 퀀트랩 |
+| **앱 이름** | 세타리오 |
 | **부제** | 모의투자 · 자동매매 전략 테스트 |
 | **카테고리** | Finance (재무) |
 | **연령 등급** | 4+ |
@@ -26,7 +26,7 @@
 ```
 🚀 v1.0 출시 기념!
 
-퀀트랩는 당신의 투자 전략을 안전하게 검증할 수 있도록 합니다.
+세타리오는 당신의 투자 전략을 안전하게 검증할 수 있도록 합니다.
 모의투자 시뮬레이션과 백테스트로 실전에 자신감을 가지세요.
 
 [매월 신규 전략 추가]
@@ -39,7 +39,7 @@
 ### 영문 버전
 
 ```
-🚀 QuantLab v1.0 is Live!
+🚀 Setario v1.0 is Live!
 
 Test your investment strategies safely with our simulation platform.
 Backtest, analyze, and build confidence before real trading.
@@ -60,7 +60,7 @@ Optional: Korea Investment & Securities OpenAPI integration
 ### 한국어 설명
 
 ```
-퀀트랩는 개인 투자자를 위한 주식 자동매매 시뮬레이션 도구입니다.
+세타리오는 개인 투자자를 위한 주식 자동매매 시뮬레이션 도구입니다.
 
 ⚠️ [중요 공지] 본 앱은 금융 서비스가 아닙니다. 
 투자 자문이나 자산 관리를 제공하지 않으며, 
@@ -140,13 +140,13 @@ Optional: Korea Investment & Securities OpenAPI integration
 전략 검증 플랫폼으로 확신있는 투자를 시작하세요!
 
 지원: purplelow1@gmail.com
-GitHub: https://github.com/bmb-lab/quantlab
+GitHub: https://github.com/bmb-lab/setario
 ```
 
 ### 영문 설명
 
 ```
-QuantLab is a personal investment SIMULATION and AUTOMATED TRADING STRATEGY 
+Setario is a personal investment SIMULATION and AUTOMATED TRADING STRATEGY 
 TESTING platform for individual Korean investors.
 
 ⚠️ [IMPORTANT DISCLAIMER] This app does NOT provide financial services or 
@@ -226,7 +226,7 @@ Getting Started:
 Validate your strategy before risking real capital!
 
 Support: purplelow1@gmail.com
-GitHub: https://github.com/bmb-lab/quantlab
+GitHub: https://github.com/bmb-lab/setario
 ```
 
 ---
@@ -268,7 +268,7 @@ korea investment securities, trader, algorithm
 
 **한국어**:
 ```
-🎉 퀀트랩 v1.0 출시!
+🎉 세타리오 v1.0 출시!
 
 ■ 핵심 기능
 • 모의투자 시뮬레이션 (1억원 시작)
@@ -290,7 +290,7 @@ korea investment securities, trader, algorithm
 
 **영문**:
 ```
-🎉 Welcome to QuantLab v1.0!
+🎉 Welcome to Setario v1.0!
 
 ■ Core Features
 • Paper Trading Simulation (₩100M starting capital)
@@ -348,9 +348,9 @@ Start validating your strategies today! 🚀
 제출 전 다음 항목을 모두 확인하세요:
 
 ### 기본 정보
-- [ ] 앱 이름: "퀀트랩"
+- [ ] 앱 이름: "세타리오"
 - [ ] 부제: "모의투자 · 자동매매 전략 테스트"
-- [ ] 번들 ID: "com.bmblab.quantlab"
+- [ ] 번들 ID: "com.bmblab.setario"
 - [ ] 카테고리: "Finance" (필수)
 - [ ] 연령 등급: "4+"
 
@@ -361,7 +361,7 @@ Start validating your strategies today! 🚀
 - [ ] 프로모션 텍스트: 신규 버전 또는 특별 기능 강조 (선택)
 
 ### 개인정보 및 법무
-- [ ] 개인정보처리방침 URL: https://github.com/bmb-lab/quantlab/blob/main/docs/PRIVACY_POLICY.md
+- [ ] 개인정보처리방침 URL: https://github.com/bmb-lab/setario/blob/main/docs/PRIVACY_POLICY.md
 - [ ] 지원 웹사이트: GitHub 또는 메일 주소 기입
 - [ ] App Privacy 신고: "데이터 수집 안 함" 확인
 
@@ -384,9 +384,9 @@ Start validating your strategies today! 🚀
 ```
 [보도자료]
 
-제목: 퀀트랩(QuantLab) iOS 앱 출시 - 개인 투자자를 위한 자동매매 전략 시뮬레이션 플랫폼
+제목: 세타리오(Setario) iOS 앱 출시 - 개인 투자자를 위한 자동매매 전략 시뮬레이션 플랫폼
 
-퀀트랩는 개인 투자자들이 자신의 거래 전략을 실제 자금 없이 검증할 수 있는 
+세타리오는 개인 투자자들이 자신의 거래 전략을 실제 자금 없이 검증할 수 있는 
 모의투자 시뮬레이션 및 자동매매 백테스트 도구입니다.
 
 핵심 기능:
@@ -402,7 +402,7 @@ Start validating your strategies today! 🚀
 
 **인스타그램/트위터**:
 ```
-🚀 퀀트랩 출시!
+🚀 세타리오 출시!
 
 당신의 투자 전략을 검증하세요.
 모의투자 시뮬레이션 + 백테스트 플랫폼
@@ -417,9 +417,9 @@ Start validating your strategies today! 🚀
 
 **링크드인**:
 ```
-Excited to announce the launch of QuantLab on Apple App Store!
+Excited to announce the launch of Setario on Apple App Store!
 
-QuantLab is a personal investment simulation and backtesting platform 
+Setario is a personal investment simulation and backtesting platform 
 designed for individual Korean investors to validate trading strategies 
 with zero risk.
 

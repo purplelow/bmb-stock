@@ -1,11 +1,11 @@
-<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+<svg width="512" height="512" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="ring" x1="0" y1="1" x2="1" y2="0">
+    <linearGradient id="s" x1="0" y1="1" x2="1" y2="0">
       <stop offset="0" stop-color="#7C3AED"/>
       <stop offset="1" stop-color="#A78BFA"/>
     </linearGradient>
   </defs>
-  <circle cx="256" cy="266" r="132" fill="none" stroke="url(#ring)" stroke-width="27"/>
-  <polyline points="220,302 364,158" fill="none" stroke="#A78BFA" stroke-width="27" stroke-linecap="round"/>
-  <polyline points="304,158 364,158 364,218" fill="none" stroke="#A78BFA" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M656 396 C656 332 588 312 512 312 C436 312 368 344 368 416 C368 480 436 500 512 512 C588 524 656 544 656 608 C656 680 588 712 512 712 C436 712 368 692 368 628"
+        fill="none" stroke="url(#s)" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="656" cy="396" r="40" fill="#A78BFA"/>
 </svg>

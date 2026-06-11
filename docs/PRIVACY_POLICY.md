@@ -1,4 +1,4 @@
-# 퀀트랩(QuantLab) 개인정보처리방침
+# 세타리오(Setario) 개인정보처리방침
 
 **시행일**: 2026년 6월 11일
 
@@ -143,7 +143,7 @@
 
 변경 사항 발생 시:
 1. 변경 **최소 7일 전** 앱 공지사항에 게시
-2. GitHub 저장소에 변경 이력 기록 (https://github.com/bmb-lab/quantlab)
+2. GitHub 저장소에 변경 이력 기록 (https://github.com/bmb-lab/setario)
 3. App Store 업데이트 공지사항에 명시
 
 ---

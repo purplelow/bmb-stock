@@ -1,9 +1,9 @@
-# 퀀트랩(QuantLab) App Store 제출 가이드
+# 세타리오(Setario) App Store 제출 가이드
 
 > **작성일**: 2026년 6월 11일  
 > **대상**: Apple App Store (iOS)  
-> **앱 이름**: 퀀트랩 — 주식 전략 시뮬레이터  
-> **번들 ID**: com.bmblab.quantlab
+> **앱 이름**: 세타리오 — 주식 전략 시뮬레이터  
+> **번들 ID**: com.bmblab.setario
 
 ---
 
@@ -48,9 +48,9 @@
 2. "앱" → "새 앱" 버튼
 3. 다음 정보 입력:
    - **플랫폼**: iOS 선택
-   - **앱 이름**: "퀀트랩"
-   - **번들 ID**: "com.bmblab.quantlab" (app.json과 일치해야 함)
-   - **SKU**: "quantlab-001" (내부 추적용, 사용자에게 보이지 않음)
+   - **앱 이름**: "세타리오"
+   - **번들 ID**: "com.bmblab.setario" (app.json과 일치해야 함)
+   - **SKU**: "setario-001" (내부 추적용, 사용자에게 보이지 않음)
    - **선택적 App Bundle ID**: 비워두기
 
 4. 앱 생성 후 **Apple ID** 메모 (EAS Submit에 필요)
@@ -73,11 +73,11 @@ cat eas.json
 ```json
 {
   "expo": {
-    "name": "퀀트랩",
+    "name": "세타리오",
     "slug": "stock_js",
     "version": "1.0.0",
     "ios": {
-      "bundleIdentifier": "com.bmblab.quantlab",
+      "bundleIdentifier": "com.bmblab.setario",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -97,9 +97,9 @@ cat eas.json
 
 | 항목 | 값 |
 |------|-----|
-| **앱 이름** | 퀀트랩 |
-| **번들 ID** | com.bmblab.quantlab |
-| **SKU** | quantlab-001 |
+| **앱 이름** | 세타리오 |
+| **번들 ID** | com.bmblab.setario |
+| **SKU** | setario-001 |
 | **카테고리** | Finance (재무) |
 | **보조 카테고리** | Investing (투자) — 선택 사항 |
 
@@ -137,7 +137,7 @@ cat eas.json
 
 **한국어 설명**:
 ```
-퀀트랩는 개인 투자자를 위한 주식 자동매매 시뮬레이션 도구입니다.
+세타리오는 개인 투자자를 위한 주식 자동매매 시뮬레이션 도구입니다.
 
 [주의] 본 앱은 금융 서비스가 아닙니다. 투자 자문이나 자산 관리를 제공하지 않으며, 
 시뮬레이션 목적으로만 사용됩니다.
@@ -176,7 +176,7 @@ cat eas.json
 
 **영어 설명** (optional but recommended):
 ```
-QuantLab is an investment simulation and automated trading strategy testing tool 
+Setario is an investment simulation and automated trading strategy testing tool 
 for individual Korean investors.
 
 [IMPORTANT DISCLAIMER] This app does NOT provide financial services. It is intended 
@@ -218,7 +218,7 @@ For details, see Settings > Privacy Policy.
 
 | 항목 | 값 |
 |------|-----|
-| **Privacy Policy URL** | https://github.com/bmb-lab/quantlab/blob/main/docs/PRIVACY_POLICY.md |
+| **Privacy Policy URL** | https://github.com/bmb-lab/setario/blob/main/docs/PRIVACY_POLICY.md |
 | | (또는 별도 웹 호스팅: GitHub Pages, Notion, 개인 도메인 등) |
 
 > **확인**: URL은 **제출 시점에 반드시 접근 가능**해야 합니다. 제출 전 실제로 열어서 확인하세요.
@@ -227,7 +227,7 @@ For details, see Settings > Privacy Policy.
 
 | 항목 | 값 |
 |------|-----|
-| **마케팅 URL** | https://github.com/bmb-lab/quantlab (앱 소스 공개, 선택) |
+| **마케팅 URL** | https://github.com/bmb-lab/setario (앱 소스 공개, 선택) |
 | **지원 URL** | purplelow1@gmail.com (또는 공식 GitHub Issues) |
 | **대표 이메일** | purplelow1@gmail.com |
 
@@ -433,7 +433,7 @@ without any broker account.
 [Support Contact]
 
 Email: purplelow1@gmail.com
-GitHub: https://github.com/bmb-lab/quantlab
+GitHub: https://github.com/bmb-lab/setario
 
 Thank you for reviewing this app.
 ```
@@ -540,7 +540,7 @@ the financial institution providing such services.
    ```
    Thank you for reviewing our app.
    
-   We respectfully disagree with this assessment. QuantLab is a PERSONAL 
+   We respectfully disagree with this assessment. Setario is a PERSONAL 
    INVESTMENT SIMULATION AND BACKTESTING TOOL, not a financial services app.
    
    Key distinctions:

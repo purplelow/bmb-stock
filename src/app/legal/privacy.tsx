@@ -34,7 +34,7 @@ export default function PrivacyScreen() {
       </Text>
 
       <Para>
-        퀀트랩(QuantLab, 이하 &lsquo;본 앱&rsquo; 또는 &lsquo;서비스&rsquo;)은 사용자의 개인정보를 매우 중요하게 생각합니다. 본 개인정보처리방침은 본 앱이 어떤 정보를 수집하고, 어떻게 사용하며, 어떻게 보호하는지에 대하여 설명합니다. 서비스를 이용함으로써 본 방침에 동의한 것으로 간주합니다.
+        세타리오(Setario, 이하 &lsquo;본 앱&rsquo; 또는 &lsquo;서비스&rsquo;)은 사용자의 개인정보를 매우 중요하게 생각합니다. 본 개인정보처리방침은 본 앱이 어떤 정보를 수집하고, 어떻게 사용하며, 어떻게 보호하는지에 대하여 설명합니다. 서비스를 이용함으로써 본 방침에 동의한 것으로 간주합니다.
       </Para>
 
       <Section number="제1조" title="수집하는 개인정보 항목">
@@ -141,7 +141,7 @@ export default function PrivacyScreen() {
 
       <View style={styles.footer}>
         <Text style={[Type.caption1, { color: Colors.text.assistive, textAlign: 'center' }]}>
-          퀀트랩은 사용자의 모든 데이터를 기기 내에만 보관하며,{'\n'}
+          세타리오는 사용자의 모든 데이터를 기기 내에만 보관하며,{'\n'}
           외부 서버로 전송하지 않습니다.
         </Text>
       </View>

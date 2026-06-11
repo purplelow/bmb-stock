@@ -1,6 +1,8 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
   <!-- 안드로이드 모노크롬: 흰색 단색, 배경 투명 -->
-  <circle cx="512" cy="522" r="190" fill="none" stroke="#FFFFFF" stroke-width="38"/>
-  <polyline points="462,572 668,366" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round"/>
-  <polyline points="583,366 668,366 668,451" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(512 512) scale(0.62) translate(-512 -512)">
+    <path d="M656 396 C656 332 588 312 512 312 C436 312 368 344 368 416 C368 480 436 500 512 512 C588 524 656 544 656 608 C656 680 588 712 512 712 C436 712 368 692 368 628"
+          fill="none" stroke="#FFFFFF" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="656" cy="396" r="40" fill="#FFFFFF"/>
+  </g>
 </svg>
