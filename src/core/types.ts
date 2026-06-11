@@ -172,3 +172,64 @@ export interface Broker {
   getBalance(): Promise<Balance>;
   placeOrder(req: OrderRequest): Promise<Trade>;
 }
+
+// ───────────────────────── Store 계약 (zustand) ─────────────────────────
+// 구현: src/core/store/*.ts (useSettingsStore, usePortfolioStore,
+// useStrategyStore, useTradeStore, useEngineStore).
+// UI는 아래 시그니처만 신뢰하고, 시그니처 변경은 팀장 승인 후에만 한다.
+
+export interface SettingsState {
+  hydrated: boolean;
+  mode: MarketMode;
+  hasOnboarded: boolean;
+  safety: SafetySettings;
+  /** KIS 키 등록 여부 (키 원문은 SecureStore에만 저장) */
+  kisConfigured: boolean;
+  hydrate(): Promise<void>;
+  setMode(mode: MarketMode): Promise<void>;
+  completeOnboarding(): void;
+  updateSafety(patch: Partial<SafetySettings>): void;
+  saveKisCredentials(creds: KisCredentials): Promise<void>;
+  clearKisCredentials(): Promise<void>;
+}
+
+export interface PortfolioState {
+  balance: Balance | null;
+  quotes: Record<string, Quote>;
+  loading: boolean;
+  lastError?: string;
+  /** 잔고 + 보유종목 시세 새로고침 */
+  refresh(): Promise<void>;
+  /** 임의 종목 시세 갱신 (종목 탭 등) */
+  refreshQuotes(codes: string[]): Promise<void>;
+}
+
+export interface StrategyState {
+  hydrated: boolean;
+  strategies: StrategyConfig[];
+  hydrate(): Promise<void>;
+  addStrategy(
+    input: Omit<StrategyConfig, 'id' | 'createdAt' | 'realizedPnl' | 'lastRunAt'>,
+  ): StrategyConfig;
+  updateStrategy(id: string, patch: Partial<StrategyConfig>): void;
+  removeStrategy(id: string): void;
+  toggleStrategy(id: string): void;
+}
+
+export interface TradeState {
+  hydrated: boolean;
+  /** 최신순 정렬 */
+  trades: Trade[];
+  hydrate(): Promise<void>;
+  addTrade(trade: Trade): void;
+  clearAll(): Promise<void>;
+}
+
+export interface EngineStoreState {
+  status: EngineStatus;
+  /** 자동매매 시작 (포그라운드 인터벌 기반) */
+  start(): Promise<void>;
+  stop(): void;
+  /** 수동으로 1회 전략 평가 실행 */
+  tickNow(): Promise<void>;
+}
