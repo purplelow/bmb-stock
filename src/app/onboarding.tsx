@@ -106,7 +106,7 @@ export default function OnboardingScreen() {
 function StepHero() {
   return (
     <View style={styles.heroWrap}>
-      {/* 헥사곤 느낌 아이콘 */}
+      {/* 브랜드 마크 */}
       <View style={styles.hexWrap}>
         <View style={styles.hexOuter}>
           <View style={styles.hexInner}>
@@ -118,9 +118,9 @@ function StepHero() {
         <View style={[styles.orbXs, { bottom: -4, left: 4 }]} />
       </View>
 
-      <Text style={[Type.h1, styles.heroTitle]}>Hedge</Text>
+      <Text style={[Type.h1, styles.heroTitle]}>퀀트랩</Text>
       <Text style={[Type.body2, styles.heroSubtitle]}>
-        원칙이 자산이 되도록.{'\n'}전략 기반 자동매매 시뮬레이터
+        전략이 대신 일하게.{'\n'}BMB-LAB 주식 자동매매 시뮬레이터
       </Text>
 
       {/* 기능 뱃지 */}

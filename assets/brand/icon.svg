@@ -1,23 +1,18 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#121E33"/>
-      <stop offset="1" stop-color="#0B1220"/>
+      <stop offset="0" stop-color="#1D1235"/>
+      <stop offset="1" stop-color="#120B22"/>
     </linearGradient>
-    <linearGradient id="hex" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#0EBC80"/>
-      <stop offset="1" stop-color="#11D892"/>
+    <linearGradient id="ring" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#A78BFA"/>
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <!-- 깊이감용 고스트 헥사곤 -->
-  <polygon points="512,100 868.8,306 868.8,718 512,924 155.2,718 155.2,306"
-           fill="none" stroke="#11D892" stroke-opacity="0.08" stroke-width="34" stroke-linejoin="round"/>
-  <!-- 메인 헥사곤 -->
-  <polygon points="512,182 797.8,347 797.8,677 512,842 226.2,677 226.2,347"
-           fill="none" stroke="url(#hex)" stroke-width="46" stroke-linejoin="round"/>
-  <!-- 우상향 차트 라인 -->
-  <polyline points="352,612 452,538 538,584 668,442"
-            fill="none" stroke="#11D892" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="668" cy="442" r="34" fill="#11D892"/>
+  <!-- Q 링 -->
+  <circle cx="512" cy="540" r="265" fill="none" stroke="url(#ring)" stroke-width="54"/>
+  <!-- Q의 꼬리 = 우상향 화살표 (성장 모티프) -->
+  <polyline points="440,610 730,320" fill="none" stroke="#A78BFA" stroke-width="54" stroke-linecap="round"/>
+  <polyline points="610,320 730,320 730,440" fill="none" stroke="#A78BFA" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

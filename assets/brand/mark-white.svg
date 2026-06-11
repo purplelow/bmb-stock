@@ -1,0 +1,6 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <!-- 안드로이드 모노크롬: 흰색 단색, 배경 투명 -->
+  <circle cx="512" cy="522" r="190" fill="none" stroke="#FFFFFF" stroke-width="38"/>
+  <polyline points="462,572 668,366" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round"/>
+  <polyline points="583,366 668,366 668,451" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,21 +1,21 @@
-# Hedge(햇제) — 주식 자동매매 시뮬레이터
+# 퀀트랩(QuantLab) — 주식 자동매매 시뮬레이터
 
-> **투자 전략을 검증하고, 실전에 자신감을 더하다.**
+> **투자 전략을 검증하고, 실전에 자신감을 더하다.** — by BMB-LAB
 
-Hedge는 개인 투자자를 위한 **주식 자동매매 시뮬레이션 및 백테스트 도구**입니다. 실제 자금 없이 안전하게 거래 전략을 테스트하고 최적화할 수 있습니다.
+퀀트랩은 **BMB-LAB**이 만든 개인 투자자용 **주식 자동매매 시뮬레이션 및 백테스트 도구**입니다. 실제 자금 없이 안전하게 거래 전략을 테스트하고 최적화할 수 있습니다.
 
 **⚠️ 중요**: 본 앱은 금융 서비스가 아니며, 투자 자문을 제공하지 않습니다. 모든 투자 결정의 책임은 사용자 본인에게 있습니다.
 
 ---
 
-## 디자인 출처
+## 디자인 시스템
 
-Hedge의 디자인은 **[Behance - Hedge(햇제) 디자인 시스템](https://www.behance.net)**에서 추출했습니다:
-- **브랜드 그린**: #0EBC80 (주요 액션, 상승 추세)
+퀀트랩은 자체 디자인 시스템을 사용합니다 (`src/constants/theme.ts` 토큰이 단일 소스):
+- **브랜드 딥 퍼플**: #7C3AED (주요 액션·활성 상태)
 - **매수/상승**: #FF4C4C (한국 증시 관례)
 - **매도/하락**: #3282F5 (한국 증시 관례)
-- **폰트**: Pretendard (한글 웹폰트)
-- **라운드 카드 & 칩**, **헥사곤 모티프**, **60도 각도 그래픽** = Hedge의 시그니처
+- **폰트**: Pretendard (SIL OFL 오픈소스 한글 폰트)
+- 라이트 테마 + 라운드 카드/칩, 온보딩은 딥 퍼플 블랙(#120B22) 다크 히어로
 
 ---
 
@@ -64,8 +64,8 @@ Hedge의 디자인은 **[Behance - Hedge(햇제) 디자인 시스템](https://ww
 
 ```bash
 # 1. 저장소 클론
-git clone https://github.com/purplelow/hedge.git
-cd hedge
+git clone https://github.com/bmb-lab/quantlab.git
+cd quantlab
 
 # 2. 의존성 설치
 npm install
@@ -254,7 +254,7 @@ MarketMode: 'real'
    - 승인 후 대시보드에서 **App Key** 및 **Secret Key** 확인
    - 절대 공개하지 말 것 (GitHub, 메일 등)
 
-4. **Hedge 앱에 입력**
+4. **퀀트랩 앱에 입력**
    - 앱 설정 > API 키 입력
    - iOS Keychain에 자동 암호화되어 저장
 
@@ -483,7 +483,7 @@ open -a Simulator
 ### API 키 인식 안 됨
 
 ```bash
-# 1. Keychain 접근 권한 확인 (iOS 설정 > Hedge > 기타 항목)
+# 1. Keychain 접근 권한 확인 (iOS 설정 > 퀀트랩 > 기타 항목)
 # 2. 키 형식 확인 (공백, 특수문자 제거)
 # 3. 앱 재시작
 ```
@@ -529,21 +529,21 @@ of this software...
 ## 기여 (Contributing)
 
 버그 리포트, 기능 제안, 개선 사항은 GitHub Issues로 등록해주세요:
-https://github.com/purplelow/hedge/issues
+https://github.com/bmb-lab/quantlab/issues
 
 ---
 
 ## 연락처
 
 - **이메일**: purplelow1@gmail.com
-- **GitHub**: https://github.com/purplelow/hedge
+- **GitHub**: https://github.com/bmb-lab/quantlab
 - **버그 리포트**: GitHub Issues
 
 ---
 
 ## 참고 자료
 
-### Hedge 앱 관련 문서
+### 퀀트랩 앱 관련 문서
 - [개인정보처리방침](./docs/PRIVACY_POLICY.md)
 - [App Store 제출 가이드](./docs/APP_STORE_SUBMISSION.md)
 - [상점 등록 문구](./docs/STORE_LISTING.md)
@@ -567,5 +567,5 @@ https://github.com/purplelow/hedge/issues
 
 **Happy trading! 🚀**
 
-*Hedge — 당신의 투자 전략을 검증하는 가장 안전한 방법*
+*퀀트랩 — 당신의 투자 전략을 검증하는 가장 안전한 방법*
 

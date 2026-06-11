@@ -1,17 +1,16 @@
 /**
- * Hedge 디자인 시스템 토큰
- * 출처: Behance "Hedge(햇제)" 디자인 시스템 페이지에서 추출
- * - 브랜드 그린 #0EBC80, 매수 빨강 / 매도 파랑 (한국 증시 관례)
- * - 폰트: Pretendard (Regular 400 / Medium 500 / SemiBold 600 / Bold 700)
+ * 퀀트랩(QuantLab) 디자인 시스템 토큰 — BMB-LAB
+ * 자체 팔레트: 딥 퍼플 브랜드 + 매수 빨강 / 매도 파랑 (한국 증시 관례)
+ * 폰트: Pretendard (Regular 400 / Medium 500 / SemiBold 600 / Bold 700, SIL OFL)
  */
 import { Platform, TextStyle } from 'react-native';
 
 export const Colors = {
   brand: {
-    bright: '#11D892',
-    primary: '#0EBC80',
-    dark: '#12AA79',
-    tint: '#E5F8F1',
+    bright: '#8B5CF6',
+    primary: '#7C3AED',
+    dark: '#6D28D9',
+    tint: '#F3EEFD',
     disabled: '#D1D5DB',
   },
   trade: {
@@ -33,8 +32,8 @@ export const Colors = {
     base: '#FFFFFF',
     surface: '#F9FAFB',
     surfaceDeep: '#F3F4F6',
-    navy: '#0B1220', // 온보딩/다크 히어로 배경
-    navySoft: '#111827',
+    navy: '#120B22', // 온보딩/다크 히어로 배경 (딥 퍼플 블랙)
+    navySoft: '#1C1333',
   },
   border: {
     light: '#F3F4F6',
@@ -62,7 +61,7 @@ const t = (
   letterSpacing = 0,
 ): TextStyle => ({ fontFamily, fontSize, lineHeight, letterSpacing });
 
-/** Hedge 타이포 스케일 (Headline1 22/SemiBold ~ Caption1 12/Regular) */
+/** 퀀트랩 타이포 스케일 (Headline1 22/SemiBold ~ Caption1 12/Regular) */
 export const Type = {
   h1: t(Fonts.semiBold, 22, 30, -0.4),
   h2: t(Fonts.semiBold, 18, 26),

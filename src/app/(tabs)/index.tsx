@@ -1,5 +1,5 @@
 /**
- * 홈 대시보드 — Hedge 앱 메인 화면
+ * 홈 대시보드 — 퀀트랩 앱 메인 화면
  * 소유: 화면 담당 Sonnet #1
  */
 import React, { useCallback, useState } from 'react';
@@ -46,7 +46,7 @@ function ModeChip({ mode }: { mode: MarketMode }) {
 function HomeHeader({ mode }: { mode: MarketMode }) {
   return (
     <View style={styles.header}>
-      <Text style={styles.logoText}>Hedge</Text>
+      <Text style={styles.logoText}>퀀트랩</Text>
       <ModeChip mode={mode} />
     </View>
   );
