@@ -42,7 +42,14 @@ const MODE_LABELS: Record<MarketMode, string> = {
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const settings = useSettingsStore();
+  const hydrated = useSettingsStore((s) => s.hydrated);
+  const mode = useSettingsStore((s) => s.mode);
+  const safety = useSettingsStore((s) => s.safety);
+  const kisConfigured = useSettingsStore((s) => s.kisConfigured);
+  const setMode = useSettingsStore((s) => s.setMode);
+  const updateSafety = useSettingsStore((s) => s.updateSafety);
+  const saveKisCredentials = useSettingsStore((s) => s.saveKisCredentials);
+  const clearKisCredentials = useSettingsStore((s) => s.clearKisCredentials);
   const { clearAll: clearTrades } = useTradeStore();
   const { refresh: refreshPortfolio } = usePortfolioStore();
 
@@ -53,19 +60,21 @@ export default function SettingsScreen() {
   const [accountProductCode, setAccountProductCode] = useState('01');
   const [kisLoading, setKisLoading] = useState(false);
 
-  // 안전장치 입력 상태 (원 단위 문자열)
-  const [dailyLossInput, setDailyLossInput] = useState(
-    String(settings.safety.dailyLossLimit),
+  // 안전장치 입력 상태 (원 단위 문자열).
+  // RootLayout이 hydrateAll() 완료 전에는 화면을 렌더하지 않으므로
+  // 마운트 시점의 safety는 이미 영속 값이다 — 동기화 effect 불필요.
+  const [dailyLossInput, setDailyLossInput] = useState(() =>
+    String(safety.dailyLossLimit),
   );
-  const [maxOrderInput, setMaxOrderInput] = useState(
-    String(settings.safety.maxOrderAmount),
+  const [maxOrderInput, setMaxOrderInput] = useState(() =>
+    String(safety.maxOrderAmount),
   );
 
   const handleModeSelect = useCallback(
-    async (mode: MarketMode) => {
-      if (mode === settings.mode) return;
+    async (next: MarketMode) => {
+      if (next === mode) return;
 
-      if (mode === 'real') {
+      if (next === 'real') {
         Alert.alert(
           'KIS 실전투자 전환',
           '실제 주문이 전송됩니다. 모든 책임은 사용자에게 있습니다.',
@@ -76,7 +85,7 @@ export default function SettingsScreen() {
               style: 'destructive',
               onPress: async () => {
                 try {
-                  await settings.setMode('real');
+                  await setMode('real');
                 } catch (e) {
                   Alert.alert(
                     'KIS 연동 필요',
@@ -90,7 +99,7 @@ export default function SettingsScreen() {
         return;
       }
 
-      if (mode === 'vts' && !settings.kisConfigured) {
+      if (next === 'vts' && !kisConfigured) {
         Alert.alert(
           'KIS 연동 필요',
           'KIS OpenAPI 자격증명을 먼저 저장하세요.',
@@ -99,7 +108,7 @@ export default function SettingsScreen() {
       }
 
       try {
-        await settings.setMode(mode);
+        await setMode(next);
       } catch (e) {
         Alert.alert(
           'KIS 연동 필요',
@@ -107,7 +116,7 @@ export default function SettingsScreen() {
         );
       }
     },
-    [settings],
+    [mode, kisConfigured, setMode],
   );
 
   const handleSaveKis = useCallback(async () => {
@@ -121,6 +130,7 @@ export default function SettingsScreen() {
     }
 
     setKisLoading(true);
+    const wasConfigured = useSettingsStore.getState().kisConfigured;
     try {
       const creds: KisCredentials = {
         appKey: appKey.trim(),
@@ -128,18 +138,27 @@ export default function SettingsScreen() {
         accountNo: accountNo.trim(),
         accountProductCode: accountProductCode.trim() || '01',
       };
-      await settings.saveKisCredentials(creds);
+      await saveKisCredentials(creds);
       Alert.alert('저장 완료', 'KIS OpenAPI 자격증명이 저장되었습니다.');
       setAppKey('');
       setAppSecret('');
       setAccountNo('');
       setAccountProductCode('01');
     } catch (e) {
+      // 저장 도중 브로커 재구성 실패 시 kisConfigured가 true로 남는
+      // 상태 불일치 방지 — 이번 시도에서 플래그가 켜졌다면 롤백.
+      if (!wasConfigured && useSettingsStore.getState().kisConfigured) {
+        try {
+          await clearKisCredentials();
+        } catch {
+          // 롤백 실패 시 다음 hydrate에서 자격증명 부재로 sim 폴백된다.
+        }
+      }
       Alert.alert('저장 실패', e instanceof Error ? e.message : '오류가 발생했습니다.');
     } finally {
       setKisLoading(false);
     }
-  }, [appKey, appSecret, accountNo, accountProductCode, settings]);
+  }, [appKey, appSecret, accountNo, accountProductCode, saveKisCredentials, clearKisCredentials]);
 
   const handleClearKis = useCallback(() => {
     Alert.alert(
@@ -151,13 +170,13 @@ export default function SettingsScreen() {
           text: '해제',
           style: 'destructive',
           onPress: async () => {
-            await settings.clearKisCredentials();
+            await clearKisCredentials();
             Alert.alert('해제 완료', 'KIS 연동이 해제되었습니다. 시뮬레이션 모드로 전환됩니다.');
           },
         },
       ],
     );
-  }, [settings]);
+  }, [clearKisCredentials]);
 
   const handleSafetySave = useCallback(() => {
     const daily = parseInt(dailyLossInput.replace(/,/g, ''), 10);
@@ -170,9 +189,9 @@ export default function SettingsScreen() {
       Alert.alert('입력 오류', '1회 최대 주문금액을 올바르게 입력하세요.');
       return;
     }
-    settings.updateSafety({ dailyLossLimit: daily, maxOrderAmount: maxOrder });
+    updateSafety({ dailyLossLimit: daily, maxOrderAmount: maxOrder });
     Alert.alert('저장 완료', '안전장치 설정이 저장되었습니다.');
-  }, [dailyLossInput, maxOrderInput, settings]);
+  }, [dailyLossInput, maxOrderInput, updateSafety]);
 
   const handleResetSim = useCallback(() => {
     Alert.alert(
@@ -197,7 +216,7 @@ export default function SettingsScreen() {
     );
   }, [clearTrades, refreshPortfolio]);
 
-  if (!settings.hydrated) {
+  if (!hydrated) {
     return (
       <Screen>
         <View style={styles.loadingCenter}>
@@ -221,7 +240,7 @@ export default function SettingsScreen() {
           <Text style={[Type.caption1, { color: Colors.text.alternative }]}>현재 모드</Text>
           <View style={styles.modeChip}>
             <Text style={[Type.label2, { color: Colors.brand.primary }]}>
-              {MODE_LABELS[settings.mode]}
+              {MODE_LABELS[mode]}
             </Text>
           </View>
         </View>
@@ -237,7 +256,7 @@ export default function SettingsScreen() {
                 ? 'KIS 모의투자 서버 연동 (실제 주문 아님)'
                 : 'KIS 실전투자 연동 (실제 주문 발생)'
             }
-            selected={settings.mode === m}
+            selected={mode === m}
             onPress={() => handleModeSelect(m)}
             divider={idx < arr.length - 1}
             danger={m === 'real'}
@@ -248,7 +267,7 @@ export default function SettingsScreen() {
       {/* 섹션 2: KIS OpenAPI 연동 */}
       <SectionHeader title="KIS OpenAPI 연동" />
       <Card style={styles.card}>
-        {settings.kisConfigured && (
+        {kisConfigured && (
           <View style={styles.kisStatusRow}>
             <View style={styles.kisRegisteredDot} />
             <Text style={[Type.label2, { color: Colors.brand.primary }]}>
@@ -261,6 +280,7 @@ export default function SettingsScreen() {
           value={appKey}
           onChangeText={setAppKey}
           placeholder="발급받은 앱키를 입력하세요"
+          autoCapitalize="none"
           style={styles.inputGap}
         />
         <Input
@@ -268,6 +288,8 @@ export default function SettingsScreen() {
           value={appSecret}
           onChangeText={setAppSecret}
           placeholder="발급받은 앱시크릿을 입력하세요"
+          secureTextEntry
+          autoCapitalize="none"
           style={styles.inputGap}
         />
         <Input
@@ -293,7 +315,7 @@ export default function SettingsScreen() {
           fullWidth
           style={styles.btnGap}
         />
-        {settings.kisConfigured && (
+        {kisConfigured && (
           <Button
             label="연동 해제"
             variant="ghost"
@@ -310,8 +332,8 @@ export default function SettingsScreen() {
         <ToggleRow
           title="킬스위치"
           description="모든 자동 주문 즉시 차단"
-          value={settings.safety.killSwitch}
-          onValueChange={(v) => settings.updateSafety({ killSwitch: v })}
+          value={safety.killSwitch}
+          onValueChange={(v) => updateSafety({ killSwitch: v })}
         />
         <View style={styles.separator} />
         <Input
@@ -338,9 +360,9 @@ export default function SettingsScreen() {
           </Text>
           <Segmented
             options={TICK_OPTIONS}
-            value={String(settings.safety.tickIntervalSec)}
+            value={String(safety.tickIntervalSec)}
             onChange={(v) =>
-              settings.updateSafety({ tickIntervalSec: parseInt(v, 10) })
+              updateSafety({ tickIntervalSec: parseInt(v, 10) })
             }
           />
         </View>

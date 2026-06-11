@@ -15,7 +15,7 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
     <View style={styles.row}>
       <Text style={styles.title}>{title}</Text>
       {actionLabel ? (
-        <Pressable onPress={onAction} hitSlop={8}>
+        <Pressable onPress={onAction} hitSlop={12}>
           <Text style={styles.action}>{actionLabel}</Text>
         </Pressable>
       ) : null}

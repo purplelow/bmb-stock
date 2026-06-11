@@ -36,6 +36,8 @@ interface PersistedHolding {
   name: string;
   qty: number;
   avgPrice: number;
+  /** 누적 매수 수수료(실현손익 계산용). 구버전 영속 데이터에는 없을 수 있다. */
+  buyFee?: number;
 }
 
 interface SimState {
@@ -210,8 +212,9 @@ export class SimBroker implements Broker {
   }
 
   async placeOrder(req: OrderRequest): Promise<Trade> {
-    if (req.qty <= 0) {
-      throw new Error('주문 수량은 1주 이상이어야 합니다.');
+    // NaN/Infinity/소수 수량 차단 — 브로커가 마지막 방어선이므로 자체 검증한다.
+    if (!Number.isInteger(req.qty) || req.qty <= 0) {
+      throw new Error('주문 수량은 1주 이상의 정수여야 합니다.');
     }
 
     const quote = buildQuote(req.code);
@@ -223,6 +226,9 @@ export class SimBroker implements Broker {
       const limit = req.price;
       if (limit == null) {
         throw new Error('지정가 주문에는 가격이 필요합니다.');
+      }
+      if (!Number.isFinite(limit) || limit <= 0) {
+        throw new Error('지정가 주문 가격이 올바르지 않습니다.');
       }
       const buyOk = req.side === 'buy' && limit >= currentPrice;
       const sellOk = req.side === 'sell' && limit <= currentPrice;
@@ -241,19 +247,21 @@ export class SimBroker implements Broker {
       if (state.cash < totalCost) {
         throw new Error('현금이 부족합니다.');
       }
-      // 평균단가 갱신
+      // 평균단가 갱신 + 매수 수수료 누적(매도 시 실현손익에서 차감)
       const existing = state.holdings.find((h) => h.code === req.code);
       if (existing) {
         const newQty = existing.qty + req.qty;
         const newAvg = (existing.avgPrice * existing.qty + gross) / newQty;
         existing.qty = newQty;
         existing.avgPrice = Math.round(newAvg);
+        existing.buyFee = (existing.buyFee ?? 0) + fee;
       } else {
         state.holdings.push({
           code: req.code,
           name: req.name,
           qty: req.qty,
           avgPrice: fillPrice,
+          buyFee: fee,
         });
       }
       state.cash -= totalCost;
@@ -280,11 +288,14 @@ export class SimBroker implements Broker {
       throw new Error('보유 수량이 부족합니다.');
     }
     const tax = round(gross * TAX_RATE);
-    const cost = fee + tax; // 매도 시 수수료 + 거래세
-    const realizedPnl = round((fillPrice - existing.avgPrice) * req.qty - cost);
-    const proceeds = gross - cost;
+    const sellCost = fee + tax; // 매도 시 수수료 + 거래세
+    // 매도 수량 비례 매수 수수료 — 현금에서는 매수 시 이미 차감됐으므로 실현손익에만 반영
+    const buyFeePortion = round(((existing.buyFee ?? 0) * req.qty) / existing.qty);
+    const realizedPnl = round((fillPrice - existing.avgPrice) * req.qty - sellCost - buyFeePortion);
+    const proceeds = gross - sellCost;
 
     existing.qty -= req.qty;
+    existing.buyFee = (existing.buyFee ?? 0) - buyFeePortion;
     if (existing.qty === 0) {
       state.holdings = state.holdings.filter((h) => h.code !== req.code);
     }
@@ -302,7 +313,7 @@ export class SimBroker implements Broker {
       executedAt: Date.now(),
       source: 'manual',
       realizedPnl,
-      note: `수수료 ${fee.toLocaleString('ko-KR')}원 · 거래세 ${tax.toLocaleString('ko-KR')}원`,
+      note: `수수료 ${fee.toLocaleString('ko-KR')}원 · 거래세 ${tax.toLocaleString('ko-KR')}원 · 매수수수료 ${buyFeePortion.toLocaleString('ko-KR')}원`,
     };
     return trade;
   }
@@ -310,6 +321,21 @@ export class SimBroker implements Broker {
 
 /** 시뮬레이션 잔고/보유 초기화(현금 1억으로 리셋). */
 export async function resetSimulation(): Promise<void> {
+  const prev = await loadState();
+  const clearedCodes = prev.holdings.map((h) => h.code);
+
   const fresh: SimState = { cash: INITIAL_CASH, holdings: [] };
   await saveState(fresh);
+
+  // 리셋으로 청산된 종목의 잔존 시세 캐시를 정리하고 잔고를 즉시 갱신한다.
+  // (정적 import는 store → broker → store 순환 의존을 만들므로 동적 import 사용)
+  const { usePortfolioStore } = await import('@/core/store/usePortfolioStore');
+  if (clearedCodes.length > 0) {
+    const quotes = { ...usePortfolioStore.getState().quotes };
+    for (const code of clearedCodes) {
+      delete quotes[code];
+    }
+    usePortfolioStore.setState({ quotes });
+  }
+  await usePortfolioStore.getState().refresh();
 }

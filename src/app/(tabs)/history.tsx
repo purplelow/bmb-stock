@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
   Text,
   SectionList,
   SectionListData,
+  SectionListRenderItem,
   Pressable,
   StyleSheet,
   ActivityIndicator,
@@ -72,7 +73,7 @@ interface TradeRowProps {
   trade: Trade;
 }
 
-function TradeRow({ trade }: TradeRowProps) {
+const TradeRow = React.memo(function TradeRow({ trade }: TradeRowProps) {
   const isBuy = trade.side === 'buy';
   const chipTone = isBuy ? 'red' : 'blue';
   const chipLabel = isBuy ? '매수' : '매도';
@@ -90,7 +91,7 @@ function TradeRow({ trade }: TradeRowProps) {
           </Text>
         </View>
         {trade.strategyId ? (
-          <Text style={styles.strategyCaption}>⚡전략</Text>
+          <Chip label="전략" tone="green" size="sm" />
         ) : null}
         <Text style={styles.tradeSub}>{subText}</Text>
       </View>
@@ -110,7 +111,7 @@ function TradeRow({ trade }: TradeRowProps) {
       </View>
     </View>
   );
-}
+});
 
 // ─── 섹션 구조 ────────────────────────────────────────────────────────────────
 
@@ -143,6 +144,34 @@ export default function HistoryScreen() {
       data: g.items,
     }));
   }, [filtered]);
+
+  // SectionList에 안정된 함수 참조를 넘겨 불필요한 행 리렌더 방지
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: SectionListData<Trade, TradeSection> }) => (
+      <View style={styles.sectionHeaderWrap}>
+        <Text style={styles.sectionHeaderText}>{section.title}</Text>
+      </View>
+    ),
+    [],
+  );
+
+  const renderItem = useCallback<SectionListRenderItem<Trade, TradeSection>>(
+    ({ item, index, section }) => (
+      <View
+        style={[
+          styles.tradeCardWrap,
+          index === 0 && styles.tradeCardFirst,
+          index === section.data.length - 1 && styles.tradeCardLast,
+        ]}
+      >
+        <TradeRow trade={item} />
+        {index < section.data.length - 1 ? (
+          <View style={styles.separator} />
+        ) : null}
+      </View>
+    ),
+    [],
+  );
 
   if (!hydrated) {
     return (
@@ -213,25 +242,8 @@ export default function HistoryScreen() {
             description="매수/매도를 하면 여기에 기록이 쌓입니다"
           />
         }
-        renderSectionHeader={({ section }) => (
-          <View style={styles.sectionHeaderWrap}>
-            <Text style={styles.sectionHeaderText}>{section.title}</Text>
-          </View>
-        )}
-        renderItem={({ item, index, section }) => (
-          <View
-            style={[
-              styles.tradeCardWrap,
-              index === 0 && styles.tradeCardFirst,
-              index === section.data.length - 1 && styles.tradeCardLast,
-            ]}
-          >
-            <TradeRow trade={item} />
-            {index < section.data.length - 1 ? (
-              <View style={styles.separator} />
-            ) : null}
-          </View>
-        )}
+        renderSectionHeader={renderSectionHeader}
+        renderItem={renderItem}
         contentContainerStyle={styles.listContent}
       />
     </Screen>
@@ -391,11 +403,6 @@ const styles = StyleSheet.create({
     ...Type.label1,
     color: Colors.text.primary,
     flexShrink: 1,
-  },
-
-  strategyCaption: {
-    ...Type.caption1,
-    color: Colors.brand.primary,
   },
 
   tradeSub: {

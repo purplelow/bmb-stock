@@ -62,6 +62,24 @@ function toStr(n: number): string {
   return n === 0 ? '' : String(n);
 }
 
+// ─── 검증 한계값 ─────────────────────────────────────────────────────────────
+
+const PERIOD_MIN = 1;
+const PERIOD_MAX = 252; // 1년 거래일 수
+
+function validateBudgetInput(s: string): string {
+  const n = toNum(s);
+  if (!s || n <= 0) return '0보다 큰 예산을 입력해주세요';
+  if (!Number.isSafeInteger(n)) return '원 단위 정수 금액을 입력해주세요';
+  return '';
+}
+
+function validateOrderQtyInput(s: string): string {
+  const n = toNum(s);
+  if (!s || n <= 0 || !Number.isSafeInteger(n)) return '1 이상의 정수를 입력해주세요';
+  return '';
+}
+
 // ─── 전략 파라미터 폼 ─────────────────────────────────────────────────────────
 
 interface ParamErrors {
@@ -260,8 +278,12 @@ function validateParams(type: StrategyType, state: ParamState): { errors: ParamE
     case 'golden_cross': {
       const short = toNum(state.shortPeriod);
       const long = toNum(state.longPeriod);
-      if (!state.shortPeriod || short <= 0) errors.shortPeriod = '1 이상의 숫자를 입력해주세요';
-      if (!state.longPeriod || long <= 0) errors.longPeriod = '1 이상의 숫자를 입력해주세요';
+      if (!state.shortPeriod || !Number.isInteger(short) || short < PERIOD_MIN || short > PERIOD_MAX) {
+        errors.shortPeriod = `${PERIOD_MIN}~${PERIOD_MAX} 사이의 정수를 입력해주세요`;
+      }
+      if (!state.longPeriod || !Number.isInteger(long) || long < PERIOD_MIN || long > PERIOD_MAX) {
+        errors.longPeriod = `${PERIOD_MIN}~${PERIOD_MAX} 사이의 정수를 입력해주세요`;
+      }
       if (!errors.shortPeriod && !errors.longPeriod && short >= long) {
         errors.shortPeriod = '단기 기간은 장기 기간보다 짧아야 합니다';
       }
@@ -272,7 +294,9 @@ function validateParams(type: StrategyType, state: ParamState): { errors: ParamE
       const period = toNum(state.period);
       const buyBelow = toNum(state.buyBelow);
       const sellAbove = toNum(state.sellAbove);
-      if (!state.period || period <= 0) errors.period = '1 이상의 숫자를 입력해주세요';
+      if (!state.period || !Number.isInteger(period) || period < PERIOD_MIN || period > PERIOD_MAX) {
+        errors.period = `${PERIOD_MIN}~${PERIOD_MAX} 사이의 정수를 입력해주세요`;
+      }
       if (!state.buyBelow || buyBelow <= 0 || buyBelow >= 100) errors.buyBelow = '0 초과 100 미만의 숫자를 입력해주세요';
       if (!state.sellAbove || sellAbove <= 0 || sellAbove >= 100) errors.sellAbove = '0 초과 100 미만의 숫자를 입력해주세요';
       if (!errors.buyBelow && !errors.sellAbove && buyBelow >= sellAbove) {
@@ -285,9 +309,9 @@ function validateParams(type: StrategyType, state: ParamState): { errors: ParamE
       const buyBelowPrice = toNum(state.buyBelowPrice);
       const targetPrice = toNum(state.targetPrice);
       const stopLossPrice = toNum(state.stopLossPrice);
-      if (!state.buyBelowPrice || buyBelowPrice <= 0) errors.buyBelowPrice = '0보다 큰 금액을 입력해주세요';
-      if (!state.targetPrice || targetPrice <= 0) errors.targetPrice = '0보다 큰 금액을 입력해주세요';
-      if (!state.stopLossPrice || stopLossPrice <= 0) errors.stopLossPrice = '0보다 큰 금액을 입력해주세요';
+      if (!state.buyBelowPrice || buyBelowPrice <= 0 || !Number.isSafeInteger(buyBelowPrice)) errors.buyBelowPrice = '0보다 큰 정수 금액을 입력해주세요';
+      if (!state.targetPrice || targetPrice <= 0 || !Number.isSafeInteger(targetPrice)) errors.targetPrice = '0보다 큰 정수 금액을 입력해주세요';
+      if (!state.stopLossPrice || stopLossPrice <= 0 || !Number.isSafeInteger(stopLossPrice)) errors.stopLossPrice = '0보다 큰 정수 금액을 입력해주세요';
       if (!errors.targetPrice && !errors.buyBelowPrice && targetPrice <= buyBelowPrice) {
         errors.targetPrice = '목표가는 매수 하한가보다 높아야 합니다';
       }
@@ -300,8 +324,10 @@ function validateParams(type: StrategyType, state: ParamState): { errors: ParamE
     case 'trailing_stop': {
       const trailPct = toNum(state.trailPct);
       const activateAbovePct = toNum(state.activateAbovePct);
-      if (!state.trailPct || trailPct <= 0) errors.trailPct = '0보다 큰 숫자를 입력해주세요';
-      if (!state.activateAbovePct || activateAbovePct <= 0) errors.activateAbovePct = '0보다 큰 숫자를 입력해주세요';
+      if (!state.trailPct || trailPct <= 0 || trailPct >= 100) errors.trailPct = '0 초과 100 미만의 숫자를 입력해주세요';
+      if (!state.activateAbovePct || activateAbovePct <= 0 || !Number.isFinite(activateAbovePct)) {
+        errors.activateAbovePct = '0보다 큰 숫자를 입력해주세요';
+      }
       if (Object.keys(errors).length > 0) return { errors, params: null };
       return { errors, params: { trailPct, activateAbovePct } };
     }

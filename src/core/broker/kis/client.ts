@@ -1,13 +1,15 @@
 /**
  * KIS OpenAPI 저수준 클라이언트 — fetch 기반.
- * - 토큰: AsyncStorage('kis.token.'+mode) 캐싱, 만료 1시간 전 갱신.
+ * - 토큰: SecureStore('kis.token.'+mode) 캐싱, 만료 1시간 전 갱신.
  *   1분 1회 발급 제한을 고려해 발급 실패 시 캐시 토큰으로 폴백.
  * - hashkey: 주문 POST 위변조 방지 서명 발급.
  * - 쓰로틀: 직렬 큐로 호출 간격 보장(모의 350ms / 실전 60ms).
  * - rt_cd !== '0' 이면 msg1을 담아 KisApiError throw.
  */
+import * as SecureStore from 'expo-secure-store';
+
 import { KisCredentials, MarketMode } from '@/core/types';
-import { getJSON, setJSON } from '@/core/storage';
+import { removeItem } from '@/core/storage';
 import {
   KisBaseResponse,
   KisHashkeyResponse,
@@ -105,9 +107,11 @@ export class KisClient {
       return this.tokenMem.accessToken;
     }
 
-    // 디스크 캐시
+    // 디스크 캐시(SecureStore)
     if (!this.tokenMem) {
-      const disk = await getJSON<CachedToken | null>(this.tokenCacheKey, null);
+      // 과거 버전이 AsyncStorage에 평문 저장한 토큰이 있다면 제거(마이그레이션).
+      void removeItem(this.tokenCacheKey);
+      const disk = await this.readTokenCache();
       if (disk) {
         this.tokenMem = disk;
         if (disk.expiresAt - TOKEN_REFRESH_LEAD_MS > now) {
@@ -140,10 +144,11 @@ export class KisClient {
       );
       const json = (await res.json()) as KisTokenResponse & { error_description?: string };
       if (!json.access_token) {
-        throw new KisApiError(
-          json.error_description ?? '토큰 발급에 실패했습니다.',
-          'TOKEN_ISSUE',
-        );
+        // error_description은 자격증명 관련 정보가 섞일 수 있어 사용자 메시지에 싣지 않는다.
+        if (__DEV__ && json.error_description) {
+          console.warn('[KisClient] 토큰 발급 실패:', json.error_description);
+        }
+        throw new KisApiError('토큰 발급에 실패했습니다.', 'TOKEN_ISSUE');
       }
       const expiresInMs = (json.expires_in ?? 86400) * 1000;
       const cached: CachedToken = {
@@ -151,7 +156,7 @@ export class KisClient {
         expiresAt: Date.now() + expiresInMs,
       };
       this.tokenMem = cached;
-      await setJSON(this.tokenCacheKey, cached);
+      await this.writeTokenCache(cached);
       return cached.accessToken;
     } catch (err) {
       // 1분 1회 제한 등으로 발급 실패 시 만료 전 캐시 토큰으로 폴백.
@@ -159,6 +164,26 @@ export class KisClient {
         return this.tokenMem.accessToken;
       }
       throw err;
+    }
+  }
+
+  /** 토큰 캐시 읽기(SecureStore). 없거나 파싱 실패 시 null. */
+  private async readTokenCache(): Promise<CachedToken | null> {
+    try {
+      const raw = await SecureStore.getItemAsync(this.tokenCacheKey);
+      if (raw == null) return null;
+      return JSON.parse(raw) as CachedToken;
+    } catch {
+      return null;
+    }
+  }
+
+  /** 토큰 캐시 저장(SecureStore). 실패해도 메모리 캐시로 동작하므로 무시. */
+  private async writeTokenCache(cached: CachedToken): Promise<void> {
+    try {
+      await SecureStore.setItemAsync(this.tokenCacheKey, JSON.stringify(cached));
+    } catch {
+      // 저장 실패는 치명적이지 않음 — 다음 실행 시 재발급.
     }
   }
 
@@ -170,7 +195,7 @@ export class KisClient {
       fetch(`${this.baseUrl}/uapi/hashkey`, {
         method: 'POST',
         headers: {
-          'content-type': 'application/json',
+          'content-type': 'application/json; charset=utf-8',
           appkey: this.creds.appKey,
           appsecret: this.creds.appSecret,
         },
@@ -198,14 +223,15 @@ export class KisClient {
 
   // ───────────────────────── GET / POST ─────────────────────────
 
-  /** 조회(GET). 쿼리스트링 직렬화 + rt_cd 검사. */
+  /** 조회(GET). 쿼리스트링 직렬화 + rt_cd 검사. extraHeaders로 tr_cont 등 전달. */
   async get<T extends KisBaseResponse>(
     path: string,
     trId: string,
     params: Record<string, string>,
+    extraHeaders?: RequestHeaders,
   ): Promise<T> {
     const qs = new URLSearchParams(params).toString();
-    const headers = await this.commonHeaders(trId);
+    const headers = await this.commonHeaders(trId, extraHeaders);
     const res = await this.enqueue(() =>
       fetch(`${this.baseUrl}${path}?${qs}`, { method: 'GET', headers }),
     );

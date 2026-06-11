@@ -19,6 +19,9 @@ export interface InputProps {
   suffix?: string;
   error?: string;
   multiline?: boolean;
+  /** 비밀값 마스킹(API 시크릿 등) */
+  secureTextEntry?: boolean;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   style?: ViewStyle;
 }
 
@@ -31,6 +34,8 @@ export function Input({
   suffix,
   error,
   multiline = false,
+  secureTextEntry = false,
+  autoCapitalize,
   style,
 }: InputProps) {
   const [focused, setFocused] = useState(false);
@@ -53,6 +58,9 @@ export function Input({
           placeholderTextColor={Colors.text.assistive}
           keyboardType={keyboardType}
           multiline={multiline}
+          secureTextEntry={secureTextEntry}
+          autoCapitalize={autoCapitalize}
+          autoCorrect={secureTextEntry ? false : undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={[styles.input, multiline && styles.multiline]}

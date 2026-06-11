@@ -81,6 +81,9 @@ export interface KisBalanceSummaryOutput {
 export interface KisBalanceResponse extends KisBaseResponse {
   output1: KisBalanceHoldingOutput[];
   output2: KisBalanceSummaryOutput[];
+  /** 연속조회 키 — 다음 페이지 요청 시 CTX_AREA_FK100/NK100으로 전달 */
+  ctx_area_fk100?: string;
+  ctx_area_nk100?: string;
 }
 
 /** 주문 응답 output — order-cash */

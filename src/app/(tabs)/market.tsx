@@ -80,6 +80,9 @@ function StockRow({ item }: { item: StockInfo }) {
   );
 }
 
+const Separator = React.memo(() => <View style={styles.separator} />);
+Separator.displayName = 'Separator';
+
 export default function MarketScreen() {
   const [search, setSearch] = useState('');
   const { refreshQuotes } = usePortfolioStore();
@@ -89,6 +92,13 @@ export default function MarketScreen() {
   useEffect(() => {
     const codes = STOCKS.slice(0, INITIAL_QUOTE_COUNT).map((s) => s.code);
     refreshQuotes(codes).catch(() => {});
+  }, [refreshQuotes]);
+
+  // unmount 시 lazy 갱신 타이머 정리
+  useEffect(() => {
+    return () => {
+      if (lazyTimerRef.current) clearTimeout(lazyTimerRef.current);
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -144,7 +154,7 @@ export default function MarketScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ItemSeparatorComponent={Separator}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyText}>검색 결과가 없습니다.</Text>

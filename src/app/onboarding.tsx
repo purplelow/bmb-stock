@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   dot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: Radius.full,
     backgroundColor: Colors.bg.navySoft,
   },
   dotActive: {
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   hexOuter: {
     width: 88,
     height: 88,
-    borderRadius: 22,
+    borderRadius: Radius.xl,
     backgroundColor: Colors.bg.navySoft,
     borderWidth: 1.5,
     borderColor: Colors.brand.dark,
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: 16 / 2,
     backgroundColor: Colors.brand.primary,
     opacity: 0.6,
   },
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: 8 / 2,
     backgroundColor: Colors.brand.bright,
     opacity: 0.4,
   },
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   checkBox: {
     width: 22,
     height: 22,
-    borderRadius: 6,
+    borderRadius: Radius.sm,
     borderWidth: 1.5,
     borderColor: Colors.border.strong,
     alignItems: 'center',

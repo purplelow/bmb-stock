@@ -1,27 +1,8 @@
-<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-  <!-- Transparent background -->
-
-  <!-- White hexagon mark centered with 25% safe area margin -->
-  <g transform="translate(512, 512)">
-    <!-- Hexagon outline in white -->
-    <polygon
-      points="0,-180 155.88,-90 155.88,90 0,180 -155.88,90 -155.88,-90"
-      fill="none"
-      stroke="#FFFFFF"
-      stroke-width="8"
-      stroke-linejoin="round"
-    />
-
-    <!-- Uptrend chart line in white -->
-    <g transform="translate(-60, 40)">
-      <polyline
-        points="0,50 30,30 60,35 90,10 120,20"
-        fill="none"
-        stroke="#FFFFFF"
-        stroke-width="6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </g>
-  </g>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <!-- 안드로이드 모노크롬 아이콘: 흰색 단색, 배경 투명 -->
+  <polygon points="512,272 719.8,392 719.8,632 512,752 304.2,632 304.2,392"
+           fill="none" stroke="#FFFFFF" stroke-width="32" stroke-linejoin="round"/>
+  <polyline points="395.7,584.7 468.4,530.9 530.9,564.3 625.4,461.1"
+            fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="625.4" cy="461.1" r="24" fill="#FFFFFF"/>
 </svg>

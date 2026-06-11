@@ -1,33 +1,14 @@
-<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="brandGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#11D892;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#0EBC80;stop-opacity:1" />
+    <linearGradient id="hex" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0EBC80"/>
+      <stop offset="1" stop-color="#11D892"/>
     </linearGradient>
   </defs>
-  <!-- Transparent background -->
-
-  <!-- Hexagon mark centered with 25% safe area margin (180px radius fits in 768x768 center area) -->
-  <g transform="translate(512, 512)">
-    <!-- Hexagon outline -->
-    <polygon
-      points="0,-180 155.88,-90 155.88,90 0,180 -155.88,90 -155.88,-90"
-      fill="none"
-      stroke="url(#brandGradient)"
-      stroke-width="8"
-      stroke-linejoin="round"
-    />
-
-    <!-- Uptrend chart line inside hexagon -->
-    <g transform="translate(-60, 40)">
-      <polyline
-        points="0,50 30,30 60,35 90,10 120,20"
-        fill="none"
-        stroke="url(#brandGradient)"
-        stroke-width="6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </g>
-  </g>
+  <!-- 안드로이드 어댑티브 포그라운드: 안전영역(중앙 66%) 안에 마크 배치, 배경 투명 -->
+  <polygon points="512,272 719.8,392 719.8,632 512,752 304.2,632 304.2,392"
+           fill="none" stroke="url(#hex)" stroke-width="32" stroke-linejoin="round"/>
+  <polyline points="395.7,584.7 468.4,530.9 530.9,564.3 625.4,461.1"
+            fill="none" stroke="#11D892" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="625.4" cy="461.1" r="24" fill="#11D892"/>
 </svg>

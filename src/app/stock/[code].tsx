@@ -1,7 +1,7 @@
 /**
  * 종목 상세 화면 — 차트, 기본 정보, 보유 현황, 매수/매도 주문 시트.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -14,6 +14,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -25,7 +26,7 @@ import { getBroker } from '@/core/broker';
 import { usePortfolioStore } from '@/core/store/usePortfolioStore';
 import { useTradeStore } from '@/core/store/useTradeStore';
 import { findStock, STOCKS } from '@/data/stocks';
-import { formatKRW, formatQty } from '@/core/utils/format';
+import { formatKRW, formatQty, formatSignedKRW } from '@/core/utils/format';
 
 type Period = '1M' | '3M';
 
@@ -88,12 +89,18 @@ function OrderSheet({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  // loading state 전파 전 빠른 더블탭으로 placeOrder가 중복 호출되는 것을
+  // 동기적으로 차단하는 가드 (setState는 비동기라 한 틱의 레이스 윈도우가 있음).
+  const submittingRef = useRef(false);
+
   // 시트가 열릴 때마다 부모에서 key를 바꿔 OrderSheet를 리마운트하므로
   // qty/errorMsg/successMsg는 자동으로 초기값으로 리셋된다(별도 effect 불필요).
 
   const estimatedAmount = qty * currentPrice;
 
   const handleOrder = useCallback(async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setErrorMsg('');
     setSuccessMsg('');
     setLoading(true);
@@ -123,12 +130,14 @@ function OrderSheet({
       setErrorMsg(msg);
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }, [stockCode, stockName, side, qty, addTrade, refresh, onSuccess]);
 
   const sideColor = side === 'buy' ? Colors.trade.buy : Colors.trade.sell;
   const sideLabel = side === 'buy' ? '매수' : '매도';
+  const confirmDisabled = loading || !!successMsg;
 
   return (
     <Modal
@@ -188,14 +197,18 @@ function OrderSheet({
             <Text style={styles.successText}>{successMsg}</Text>
           ) : null}
 
-          {/* 확인 버튼 */}
+          {/* 확인 버튼 — disabled 시에는 사이드 컬러 덮어쓰기를 빼서
+              Button 내부 disabled 스타일(Colors.brand.disabled)이 적용되게 함 */}
           <Button
             label={`${sideLabel} 확인`}
             onPress={handleOrder}
             loading={loading}
-            disabled={loading || !!successMsg}
+            disabled={confirmDisabled}
             fullWidth
-            style={{ backgroundColor: sideColor, marginTop: Spacing.md }}
+            style={{
+              ...(confirmDisabled ? null : { backgroundColor: sideColor }),
+              marginTop: Spacing.md,
+            }}
           />
 
           {/* 캡션 */}
@@ -230,10 +243,10 @@ export default function StockDetailScreen() {
 
   const quote = quotes[stockInfo.code];
 
-  // 시세 갱신
+  // 시세 갱신 (zustand 액션 참조는 안정적이므로 의존성 추가에 따른 재호출 없음)
   useEffect(() => {
     refreshQuotes([stockInfo.code]).catch(() => {});
-  }, [stockInfo.code]);
+  }, [stockInfo.code, refreshQuotes]);
 
   // 일봉 로드
   useEffect(() => {
@@ -282,7 +295,7 @@ export default function StockDetailScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       {/* 커스텀 헤더 */}
       <DetailHeader name={stockInfo.name} code={stockInfo.code} />
 
@@ -304,7 +317,7 @@ export default function StockDetailScreen() {
                     { color: priceChange >= 0 ? Colors.trade.buy : Colors.trade.sell },
                   ]}
                 >
-                  {priceChange >= 0 ? '+' : ''}{formatKRW(Math.abs(priceChange))}
+                  {formatSignedKRW(priceChange)}
                 </Text>
                 <AmountText
                   value={priceChangeRate}
@@ -434,9 +447,12 @@ export default function StockDetailScreen() {
         onClose={() => setOrderVisible(false)}
         onSuccess={() => setOrderVisible(false)}
       />
-    </View>
+    </SafeAreaView>
   );
 }
+
+// 모달 오버레이 — theme.ts에 전용 overlay 토큰이 없어 bg.navySoft 토큰에서 파생 (0x66 ≈ 40% 알파)
+const OVERLAY_BG = `${Colors.bg.navySoft}66`;
 
 const styles = StyleSheet.create({
   container: {
@@ -448,7 +464,8 @@ const styles = StyleSheet.create({
   headerBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 56 : 24,
+    // 상태바 영역은 루트 SafeAreaView(edges=['top'])가 처리 — 고정값 패딩 금지
+    paddingTop: Spacing.sm,
     paddingBottom: Spacing.sm,
     paddingHorizontal: Spacing.page,
     backgroundColor: Colors.bg.base,
@@ -552,6 +569,9 @@ const styles = StyleSheet.create({
   orderBtn: {
     flex: 1,
   },
+  // 매수/매도 버튼은 disabled/loading을 사용하지 않으므로 backgroundColor 덮어쓰기가
+  // Button 내부 disabled 스타일과 충돌하지 않음. disabled를 쓰게 되면 OrderSheet의
+  // 확인 버튼처럼 조건부 덮어쓰기로 전환할 것.
   buyBtn: {
     flex: 1,
     backgroundColor: Colors.trade.buy,
@@ -564,7 +584,7 @@ const styles = StyleSheet.create({
   // ── Order Sheet Modal ──
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: OVERLAY_BG,
   },
   sheetWrapper: {
     position: 'absolute',

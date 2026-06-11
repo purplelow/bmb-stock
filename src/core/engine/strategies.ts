@@ -40,21 +40,43 @@ function isHolding(holding?: Holding): boolean {
 
 // ───────────────────────── 골든/데드 크로스 ─────────────────────────
 
+/** epoch ms → YYYYMMDD (로컬 기준, Candle.date와 동일 포맷). */
+function ymdOf(epochMs: number): string {
+  const d = new Date(epochMs);
+  const mm = `${d.getMonth() + 1}`.padStart(2, '0');
+  const dd = `${d.getDate()}`.padStart(2, '0');
+  return `${d.getFullYear()}${mm}${dd}`;
+}
+
+/**
+ * 크로스 판정용 '완성 봉' 종가 시계열.
+ * 마지막 캔들이 당일(미완성 봉)이면 제외해, 브로커(sim/kis)가 당일 봉을
+ * 포함하든 안 하든 동일하게 '어제까지의 확정 종가'만 남긴다.
+ */
+function completedCloses(candles: Candle[], todayYmd: string): number[] {
+  const closes = candles.map((c) => c.close);
+  if (candles.length > 0 && candles[candles.length - 1].date >= todayYmd) {
+    closes.pop();
+  }
+  return closes;
+}
+
 function evalGoldenCross(
   params: StrategyParamsMap['golden_cross'],
   ctx: StrategyContext,
 ): StrategySignal {
   const { shortPeriod, longPeriod } = params;
-  const closes = ctx.candles.map((c) => c.close);
-  if (closes.length < longPeriod + 1) {
+  // 완성 봉(어제까지 확정 종가)만 SMA 포인트로 사용 — 당일 미완성 봉 제외
+  const closed = completedCloses(ctx.candles, ymdOf(ctx.quote.updatedAt));
+  if (closed.length < longPeriod) {
     return hold('일봉 데이터가 부족합니다 (이동평균 계산 불가)');
   }
-  // 오늘/어제 단기·장기 SMA
-  const todayShort = sma(closes, shortPeriod);
-  const todayLong = sma(closes, longPeriod);
-  const prevCloses = closes.slice(0, -1);
-  const yShort = sma(prevCloses, shortPeriod);
-  const yLong = sma(prevCloses, longPeriod);
+  // 오늘 SMA: 확정 종가 + 실시간 현재가(라이브 신호), 어제 SMA: 확정 종가만
+  const liveCloses = [...closed, ctx.quote.price];
+  const todayShort = sma(liveCloses, shortPeriod);
+  const todayLong = sma(liveCloses, longPeriod);
+  const yShort = sma(closed, shortPeriod);
+  const yLong = sma(closed, longPeriod);
   if (todayShort == null || todayLong == null || yShort == null || yLong == null) {
     return hold('이동평균 계산에 필요한 데이터가 부족합니다');
   }

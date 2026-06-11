@@ -8,11 +8,11 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Colors, Type, Spacing, Radius, Shadow } from '@/constants/theme';
 import {
+  Screen,
   Card,
   Chip,
   AmountText,
@@ -242,14 +242,16 @@ export default function StrategyScreen() {
 
   if (!hydrated) {
     return (
-      <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator color={Colors.brand.primary} />
-      </SafeAreaView>
+      <Screen padded={false} bg={Colors.bg.base}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator color={Colors.brand.primary} />
+        </View>
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <Screen padded={false} bg={Colors.bg.base}>
       {/* 헤더 */}
       <View style={styles.header}>
         <Text style={[Type.h1, { color: Colors.text.title }]}>자동매매</Text>
@@ -293,20 +295,15 @@ export default function StrategyScreen() {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: Colors.bg.base,
-  },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.bg.base,
   },
   header: {
     flexDirection: 'row',
@@ -362,7 +359,7 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   errorRow: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: Colors.status.danger + '1A',
     borderRadius: Radius.sm,
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
