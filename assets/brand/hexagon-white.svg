@@ -1,0 +1,27 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <!-- Transparent background -->
+
+  <!-- White hexagon mark centered with 25% safe area margin -->
+  <g transform="translate(512, 512)">
+    <!-- Hexagon outline in white -->
+    <polygon
+      points="0,-180 155.88,-90 155.88,90 0,180 -155.88,90 -155.88,-90"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-width="8"
+      stroke-linejoin="round"
+    />
+
+    <!-- Uptrend chart line in white -->
+    <g transform="translate(-60, 40)">
+      <polyline
+        points="0,50 30,30 60,35 90,10 120,20"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-width="6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </g>
+  </g>
+</svg>
