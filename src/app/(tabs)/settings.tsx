@@ -22,7 +22,7 @@ import {
   SectionHeader,
   Segmented,
 } from '@/components/ds';
-import { Colors, Type, Spacing } from '@/constants/theme';
+import { Colors, Type, Spacing, Radius } from '@/constants/theme';
 import { useSettingsStore } from '@/core/store/useSettingsStore';
 import { useTradeStore } from '@/core/store/useTradeStore';
 import { usePortfolioStore } from '@/core/store/usePortfolioStore';
@@ -69,6 +69,9 @@ export default function SettingsScreen() {
   const [maxOrderInput, setMaxOrderInput] = useState(() =>
     String(safety.maxOrderAmount),
   );
+
+  // 소액 실전 추천 설정용 — 실전 투자 원금 입력
+  const [capitalInput, setCapitalInput] = useState('');
 
   const handleModeSelect = useCallback(
     async (next: MarketMode) => {
@@ -177,6 +180,30 @@ export default function SettingsScreen() {
       ],
     );
   }, [clearKisCredentials]);
+
+  // 소액 실전 추천: 원금 비례로 일일 손실 한도(10%)·1회 최대 주문(50%) 산정.
+  // 원금 10만원에 일일 손실 한도가 50만원이면 안전장치가 무의미하므로,
+  // 실전 사용 전 원금에 맞춘 보수적 기본값을 한 번에 잡아준다.
+  const applySmallCapPreset = useCallback(() => {
+    const capital = parseInt(capitalInput.replace(/,/g, ''), 10);
+    if (isNaN(capital) || capital < 10000) {
+      Alert.alert('입력 오류', '실전 투자 원금을 10,000원 이상으로 입력하세요.');
+      return;
+    }
+    const round1k = (n: number) => Math.max(1000, Math.round(n / 1000) * 1000);
+    const daily = round1k(capital * 0.1);
+    const maxOrder = round1k(capital * 0.5);
+    setDailyLossInput(String(daily));
+    setMaxOrderInput(String(maxOrder));
+    updateSafety({ dailyLossLimit: daily, maxOrderAmount: maxOrder });
+    Alert.alert(
+      '소액 실전 추천 적용',
+      `원금 ${capital.toLocaleString('ko-KR')}원 기준\n` +
+        `· 일일 손실 한도: ${daily.toLocaleString('ko-KR')}원 (10%)\n` +
+        `· 1회 최대 주문: ${maxOrder.toLocaleString('ko-KR')}원 (50%)\n\n` +
+        '저장되었습니다. 필요하면 아래에서 직접 조정하세요.',
+    );
+  }, [capitalInput, updateSafety]);
 
   const handleSafetySave = useCallback(() => {
     const daily = parseInt(dailyLossInput.replace(/,/g, ''), 10);
@@ -329,6 +356,38 @@ export default function SettingsScreen() {
       {/* 섹션 3: 안전장치 */}
       <SectionHeader title="안전장치" />
       <Card style={styles.card}>
+        {/* 소액 실전 추천 — 원금 비례 안전장치 자동 설정 */}
+        <View style={styles.presetBox}>
+          <Text style={[Type.label1, { color: Colors.text.title }]}>
+            소액 실전 추천 설정
+          </Text>
+          <Text
+            style={[
+              Type.caption1,
+              { color: Colors.text.alternative, marginTop: 2 },
+            ]}
+          >
+            실전 투자 원금을 입력하면 원금에 맞춰 안전장치를 추천합니다 (손실
+            한도 10% · 1회 주문 50%).
+          </Text>
+          <Input
+            label="실전 투자 원금"
+            value={capitalInput}
+            onChangeText={setCapitalInput}
+            placeholder="예: 100000"
+            keyboardType="number-pad"
+            suffix="원"
+            style={styles.inputGap}
+          />
+          <Button
+            label="추천값 적용"
+            variant="secondary"
+            onPress={applySmallCapPreset}
+            fullWidth
+            style={styles.btnGap}
+          />
+        </View>
+        <View style={styles.separator} />
         <ToggleRow
           title="킬스위치"
           description="모든 자동 주문 즉시 차단"
@@ -538,6 +597,11 @@ const styles = StyleSheet.create({
   },
   btnGap: {
     marginTop: Spacing.lg,
+  },
+  presetBox: {
+    backgroundColor: Colors.brand.tint,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
   },
   btnGapSm: {
     marginTop: Spacing.sm,
