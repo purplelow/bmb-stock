@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { Platform } from 'react-native';
 
 import { Colors, Fonts } from '@/constants/theme';
 
@@ -13,8 +14,12 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: Colors.bg.base,
           borderTopColor: Colors.border.light,
+          paddingTop: 6,
+          // iOS는 홈 인디케이터 safe-area 인셋이 자동 반영되므로 높이를 고정하지 않는다.
+          // 웹/안드로이드는 인셋이 없어 49px 기본 바가 바닥에 붙어 보임 → 높이·하단 여백 보강.
+          ...(Platform.OS !== 'ios' && { height: 64, paddingBottom: 10 }),
         },
-        tabBarLabelStyle: { fontFamily: Fonts.medium, fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: Fonts.medium, fontSize: 11, marginTop: 2 },
       }}
     >
       <Tabs.Screen

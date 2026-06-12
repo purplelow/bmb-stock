@@ -128,6 +128,20 @@ function generateCandles(code: string, today: Date, count: number): Candle[] {
     });
     prevClose = close;
   }
+
+  // 오늘 종가가 기준가(SEED_PRICES) 근처가 되도록 시계열 전체를 재스케일한다.
+  // 랜덤워크를 그대로 두면 180일 누적 드리프트로 현재가가 기준가에서 ±40%까지
+  // 벗어나 '엉뚱한 주가'로 보인다 — 차트 모양은 유지하고 끝점만 기준가에 고정.
+  const lastClose = candles[candles.length - 1]?.close ?? 0;
+  if (lastClose > 0) {
+    const scale = seedPrice / lastClose;
+    for (const c of candles) {
+      c.open = Math.max(100, round(c.open * scale));
+      c.high = Math.max(100, round(c.high * scale));
+      c.low = Math.max(100, round(c.low * scale));
+      c.close = Math.max(100, round(c.close * scale));
+    }
+  }
   return candles;
 }
 

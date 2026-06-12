@@ -6,7 +6,6 @@ import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
-  Alert,
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
@@ -23,6 +22,8 @@ import {
   Segmented,
 } from '@/components/ds';
 import { Colors, Type, Spacing, Radius } from '@/constants/theme';
+import { resetSimulation } from '@/core/broker/sim/simBroker';
+import { showAlert, showConfirm } from '@/core/utils/dialog';
 import { useSettingsStore } from '@/core/store/useSettingsStore';
 import { useTradeStore } from '@/core/store/useTradeStore';
 import { usePortfolioStore } from '@/core/store/usePortfolioStore';
@@ -77,46 +78,26 @@ export default function SettingsScreen() {
     async (next: MarketMode) => {
       if (next === mode) return;
 
-      if (next === 'real') {
-        Alert.alert(
-          'KIS 실전투자 전환',
-          '실제 주문이 전송됩니다. 모든 책임은 사용자에게 있습니다.',
-          [
-            { text: '취소', style: 'cancel' },
-            {
-              text: '확인',
-              style: 'destructive',
-              onPress: async () => {
-                try {
-                  await setMode('real');
-                } catch (e) {
-                  Alert.alert(
-                    'KIS 연동 필요',
-                    'KIS OpenAPI 자격증명을 먼저 저장하세요.',
-                  );
-                }
-              },
-            },
-          ],
-        );
+      // KIS 모드(모의/실전)는 자격증명 선등록이 전제 — 실패할 확인창 대신 즉시 안내.
+      if (next !== 'sim' && !kisConfigured) {
+        showAlert('KIS 연동 필요', 'KIS OpenAPI 자격증명을 먼저 저장하세요.');
         return;
       }
 
-      if (next === 'vts' && !kisConfigured) {
-        Alert.alert(
-          'KIS 연동 필요',
-          'KIS OpenAPI 자격증명을 먼저 저장하세요.',
-        );
-        return;
+      if (next === 'real') {
+        const ok = await showConfirm({
+          title: 'KIS 실전투자 전환',
+          message: '실제 주문이 전송됩니다. 모든 책임은 사용자에게 있습니다.',
+          confirmText: '전환',
+          destructive: true,
+        });
+        if (!ok) return;
       }
 
       try {
         await setMode(next);
-      } catch (e) {
-        Alert.alert(
-          'KIS 연동 필요',
-          'KIS OpenAPI 자격증명을 먼저 저장하세요.',
-        );
+      } catch {
+        showAlert('KIS 연동 필요', 'KIS OpenAPI 자격증명을 먼저 저장하세요.');
       }
     },
     [mode, kisConfigured, setMode],
@@ -124,11 +105,11 @@ export default function SettingsScreen() {
 
   const handleSaveKis = useCallback(async () => {
     if (!appKey.trim() || !appSecret.trim() || !accountNo.trim()) {
-      Alert.alert('입력 오류', '앱키, 앱시크릿, 계좌번호를 모두 입력하세요.');
+      showAlert('입력 오류', '앱키, 앱시크릿, 계좌번호를 모두 입력하세요.');
       return;
     }
     if (accountNo.replace(/-/g, '').length < 8) {
-      Alert.alert('입력 오류', '계좌번호를 8자리 이상 입력하세요.');
+      showAlert('입력 오류', '계좌번호를 8자리 이상 입력하세요.');
       return;
     }
 
@@ -142,7 +123,7 @@ export default function SettingsScreen() {
         accountProductCode: accountProductCode.trim() || '01',
       };
       await saveKisCredentials(creds);
-      Alert.alert('저장 완료', 'KIS OpenAPI 자격증명이 저장되었습니다.');
+      showAlert('저장 완료', 'KIS OpenAPI 자격증명이 저장되었습니다.');
       setAppKey('');
       setAppSecret('');
       setAccountNo('');
@@ -157,28 +138,22 @@ export default function SettingsScreen() {
           // 롤백 실패 시 다음 hydrate에서 자격증명 부재로 sim 폴백된다.
         }
       }
-      Alert.alert('저장 실패', e instanceof Error ? e.message : '오류가 발생했습니다.');
+      showAlert('저장 실패', e instanceof Error ? e.message : '오류가 발생했습니다.');
     } finally {
       setKisLoading(false);
     }
   }, [appKey, appSecret, accountNo, accountProductCode, saveKisCredentials, clearKisCredentials]);
 
-  const handleClearKis = useCallback(() => {
-    Alert.alert(
-      'KIS 연동 해제',
-      'KIS OpenAPI 자격증명을 삭제합니다. 계속하시겠습니까?',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '해제',
-          style: 'destructive',
-          onPress: async () => {
-            await clearKisCredentials();
-            Alert.alert('해제 완료', 'KIS 연동이 해제되었습니다. 시뮬레이션 모드로 전환됩니다.');
-          },
-        },
-      ],
-    );
+  const handleClearKis = useCallback(async () => {
+    const ok = await showConfirm({
+      title: 'KIS 연동 해제',
+      message: 'KIS OpenAPI 자격증명을 삭제합니다. 계속하시겠습니까?',
+      confirmText: '해제',
+      destructive: true,
+    });
+    if (!ok) return;
+    await clearKisCredentials();
+    showAlert('해제 완료', 'KIS 연동이 해제되었습니다. 시뮬레이션 모드로 전환됩니다.');
   }, [clearKisCredentials]);
 
   // 소액 실전 추천: 원금 비례로 일일 손실 한도(10%)·1회 최대 주문(50%) 산정.
@@ -187,7 +162,7 @@ export default function SettingsScreen() {
   const applySmallCapPreset = useCallback(() => {
     const capital = parseInt(capitalInput.replace(/,/g, ''), 10);
     if (isNaN(capital) || capital < 10000) {
-      Alert.alert('입력 오류', '실전 투자 원금을 10,000원 이상으로 입력하세요.');
+      showAlert('입력 오류', '실전 투자 원금을 10,000원 이상으로 입력하세요.');
       return;
     }
     const round1k = (n: number) => Math.max(1000, Math.round(n / 1000) * 1000);
@@ -196,7 +171,7 @@ export default function SettingsScreen() {
     setDailyLossInput(String(daily));
     setMaxOrderInput(String(maxOrder));
     updateSafety({ dailyLossLimit: daily, maxOrderAmount: maxOrder });
-    Alert.alert(
+    showAlert(
       '소액 실전 추천 적용',
       `원금 ${capital.toLocaleString('ko-KR')}원 기준\n` +
         `· 일일 손실 한도: ${daily.toLocaleString('ko-KR')}원 (10%)\n` +
@@ -209,38 +184,34 @@ export default function SettingsScreen() {
     const daily = parseInt(dailyLossInput.replace(/,/g, ''), 10);
     const maxOrder = parseInt(maxOrderInput.replace(/,/g, ''), 10);
     if (isNaN(daily) || daily < 0) {
-      Alert.alert('입력 오류', '일일 손실 한도를 올바르게 입력하세요.');
+      showAlert('입력 오류', '일일 손실 한도를 올바르게 입력하세요.');
       return;
     }
     if (isNaN(maxOrder) || maxOrder < 0) {
-      Alert.alert('입력 오류', '1회 최대 주문금액을 올바르게 입력하세요.');
+      showAlert('입력 오류', '1회 최대 주문금액을 올바르게 입력하세요.');
       return;
     }
     updateSafety({ dailyLossLimit: daily, maxOrderAmount: maxOrder });
-    Alert.alert('저장 완료', '안전장치 설정이 저장되었습니다.');
+    showAlert('저장 완료', '안전장치 설정이 저장되었습니다.');
   }, [dailyLossInput, maxOrderInput, updateSafety]);
 
-  const handleResetSim = useCallback(() => {
-    Alert.alert(
-      '시뮬레이션 초기화',
-      '가상 잔고와 모든 거래 기록이 삭제됩니다. 계속하시겠습니까?',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '초기화',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await clearTrades();
-              await refreshPortfolio();
-              Alert.alert('초기화 완료', '시뮬레이션이 초기화되었습니다.');
-            } catch (e) {
-              Alert.alert('오류', '초기화 중 오류가 발생했습니다.');
-            }
-          },
-        },
-      ],
-    );
+  const handleResetSim = useCallback(async () => {
+    const ok = await showConfirm({
+      title: '시뮬레이션 초기화',
+      message: '가상 잔고와 모든 거래 기록이 삭제됩니다. 계속하시겠습니까?',
+      confirmText: '초기화',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      // 가상 잔고(현금 1억)·보유종목 리셋 — 거래기록 삭제와 별개 단계.
+      await resetSimulation();
+      await clearTrades();
+      await refreshPortfolio();
+      showAlert('초기화 완료', '시뮬레이션이 초기화되었습니다.');
+    } catch {
+      showAlert('오류', '초기화 중 오류가 발생했습니다.');
+    }
   }, [clearTrades, refreshPortfolio]);
 
   if (!hydrated) {

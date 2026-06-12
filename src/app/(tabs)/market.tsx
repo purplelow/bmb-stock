@@ -18,6 +18,7 @@ import { STOCKS } from '@/data/stocks';
 import { SEED_PRICES, DEFAULT_SEED_PRICE } from '@/data/seedPrices';
 import { StockInfo } from '@/core/types';
 import { usePortfolioStore } from '@/core/store/usePortfolioStore';
+import { useSettingsStore } from '@/core/store/useSettingsStore';
 import { formatPct } from '@/core/utils/format';
 
 // 화면 진입 시 갱신할 상위 종목 수
@@ -47,9 +48,22 @@ function MarketHeader({
   affordableOnly,
   onToggleAffordable,
 }: MarketHeaderProps) {
+  const mode = useSettingsStore((s) => s.mode);
   return (
     <View style={styles.header}>
-      <Text style={styles.headerTitle}>종목</Text>
+      <View style={styles.headerTitleRow}>
+        <Text style={styles.headerTitle}>종목</Text>
+        {mode === 'sim' && (
+          <View style={styles.simBadge}>
+            <Text style={styles.simBadgeText}>가상 시세</Text>
+          </View>
+        )}
+      </View>
+      {mode === 'sim' && (
+        <Text style={styles.simNotice}>
+          시뮬레이션 모드 — 실제 주가가 아닌 가상 생성 시세입니다
+        </Text>
+      )}
       <Input
         value={search}
         onChangeText={onSearch}
@@ -254,9 +268,29 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg.base,
     gap: Spacing.sm,
   },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
   headerTitle: {
     ...Type.h1,
     color: Colors.text.title,
+  },
+  simBadge: {
+    backgroundColor: Colors.brand.tint,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: 3,
+  },
+  simBadgeText: {
+    ...Type.caption1,
+    color: Colors.brand.dark,
+  },
+  simNotice: {
+    ...Type.caption1,
+    color: Colors.text.assistive,
+    marginTop: -2,
   },
   searchInput: {
     marginBottom: Spacing.xs,

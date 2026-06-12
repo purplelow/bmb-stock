@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   Pressable,
-  Alert,
   StyleSheet,
   ActivityIndicator,
   Platform,
@@ -15,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Type, Spacing, Radius } from '@/constants/theme';
+import { showConfirm } from '@/core/utils/dialog';
 import { Button, Card, Chip, Input, Segmented } from '@/components/ds';
 import { useStrategyStore } from '@/core/store/useStrategyStore';
 import { StrategyType, StrategyParamsMap, StrategyConfig } from '@/core/types';
@@ -461,24 +461,18 @@ export default function StrategyEditScreen() {
   };
 
   // 삭제
-  const handleDelete = () => {
-    Alert.alert(
-      '전략 삭제',
-      '이 전략을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '삭제',
-          style: 'destructive',
-          onPress: () => {
-            if (editTarget) {
-              removeStrategy(editTarget.id);
-            }
-            router.back();
-          },
-        },
-      ],
-    );
+  const handleDelete = async () => {
+    const ok = await showConfirm({
+      title: '전략 삭제',
+      message: '이 전략을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.',
+      confirmText: '삭제',
+      destructive: true,
+    });
+    if (!ok) return;
+    if (editTarget) {
+      removeStrategy(editTarget.id);
+    }
+    router.back();
   };
 
   return (
