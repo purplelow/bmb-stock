@@ -14,12 +14,13 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: Colors.bg.base,
           borderTopColor: Colors.border.light,
-          paddingTop: 6,
+          paddingTop: 8,
           // iOS는 홈 인디케이터 safe-area 인셋이 자동 반영되므로 높이를 고정하지 않는다.
-          // 웹/안드로이드는 인셋이 없어 49px 기본 바가 바닥에 붙어 보임 → 높이·하단 여백 보강.
-          ...(Platform.OS !== 'ios' && { height: 64, paddingBottom: 10 }),
+          // 웹/안드로이드는 인셋이 없어 기본 바가 낮아 라벨 하단이 잘림 → 높이·여백 보강.
+          ...(Platform.OS !== 'ios' && { height: 70, paddingBottom: 12 }),
         },
-        tabBarLabelStyle: { fontFamily: Fonts.medium, fontSize: 11, marginTop: 2 },
+        // 한글 받침이 잘리지 않도록 lineHeight를 글리프보다 넉넉히(16) 지정.
+        tabBarLabelStyle: { fontFamily: Fonts.medium, fontSize: 11, lineHeight: 16 },
       }}
     >
       <Tabs.Screen
