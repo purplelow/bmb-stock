@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 
+import { AppIntro } from '@/components/AppIntro';
 import { Colors } from '@/constants/theme';
 import { hydrateAll, useEngineStore, useSettingsStore } from '@/core/store';
 import { autoTrader } from '@/core/engine/autoTrader';
@@ -43,17 +44,21 @@ export default function RootLayout() {
     }
   }, [ready]);
 
+  // 브랜드 인트로 종료 여부(페이드아웃 완료 후 true).
+  const [introDone, setIntroDone] = useState(false);
+
   // 부팅 게이트 + AppState 복귀 시 엔진 점검.
   useOnboardingGate(ready);
   useEngineRecovery(ready);
 
+  // 부팅 전에는 네이티브 스플래시(정적 S 마크)를 유지한다.
   if (!ready) {
     return null;
   }
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={introDone ? 'dark' : 'light'} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -68,6 +73,8 @@ export default function RootLayout() {
         />
         <Stack.Screen name="strategy/edit" options={{ presentation: 'modal' }} />
       </Stack>
+      {/* 네이티브 스플래시에서 이어지는 브랜드 인트로. 페이드아웃 후 언마운트. */}
+      {!introDone && <AppIntro ready={ready} onFinish={() => setIntroDone(true)} />}
     </>
   );
 }
