@@ -43,7 +43,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="strategy"
         options={{
-          title: '자동매매',
+          // '자동매매'(4글자)는 5탭 폭에서 잘려서 '전략'으로 단축(화면 헤더는 '자동매매' 유지).
+          title: '전략',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="flash" color={color} size={size} />
           ),
