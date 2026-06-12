@@ -13,8 +13,9 @@ import {
 import { router } from 'expo-router';
 
 import { AmountText, Input, Screen } from '@/components/ds';
-import { Colors, Spacing, Type } from '@/constants/theme';
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { STOCKS } from '@/data/stocks';
+import { SEED_PRICES, DEFAULT_SEED_PRICE } from '@/data/seedPrices';
 import { StockInfo } from '@/core/types';
 import { usePortfolioStore } from '@/core/store/usePortfolioStore';
 import { formatPct } from '@/core/utils/format';
@@ -24,7 +25,28 @@ const INITIAL_QUOTE_COUNT = 20;
 // lazy 갱신 배치 크기
 const LAZY_BATCH_SIZE = 10;
 
-function MarketHeader({ search, onSearch }: { search: string; onSearch: (v: string) => void }) {
+/** 예산 필터·정렬 기준가(정적 참조가). 행의 'N주' 표시는 실시간 시세를 쓴다. */
+function refPrice(code: string): number {
+  return SEED_PRICES[code] ?? DEFAULT_SEED_PRICE;
+}
+
+interface MarketHeaderProps {
+  search: string;
+  onSearch: (v: string) => void;
+  budget: string;
+  onBudget: (v: string) => void;
+  affordableOnly: boolean;
+  onToggleAffordable: () => void;
+}
+
+function MarketHeader({
+  search,
+  onSearch,
+  budget,
+  onBudget,
+  affordableOnly,
+  onToggleAffordable,
+}: MarketHeaderProps) {
   return (
     <View style={styles.header}>
       <Text style={styles.headerTitle}>종목</Text>
@@ -34,16 +56,41 @@ function MarketHeader({ search, onSearch }: { search: string; onSearch: (v: stri
         placeholder="종목명 또는 코드 검색"
         style={styles.searchInput}
       />
+      <View style={styles.budgetRow}>
+        <Input
+          value={budget}
+          onChangeText={onBudget}
+          placeholder="예산 (예: 100000)"
+          keyboardType="number-pad"
+          suffix="원"
+          style={styles.budgetInput}
+        />
+        <Pressable
+          onPress={onToggleAffordable}
+          style={[styles.affordChip, affordableOnly && styles.affordChipOn]}
+        >
+          <Text
+            style={[
+              styles.affordChipText,
+              affordableOnly && styles.affordChipTextOn,
+            ]}
+          >
+            예산 내 종목
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
-function StockRow({ item }: { item: StockInfo }) {
+function StockRow({ item, budget }: { item: StockInfo; budget: number }) {
   const quote = usePortfolioStore((s) => s.quotes[item.code]);
 
   const price = quote?.price ?? 0;
   const changeRate = quote?.changeRate ?? 0;
-  const change = quote?.change ?? 0;
+  // 예산으로 살 수 있는 주식 수(실시간 시세 기준). 시세 없으면 참조가로 근사.
+  const unitPrice = price > 0 ? price : refPrice(item.code);
+  const shares = budget > 0 && unitPrice > 0 ? Math.floor(budget / unitPrice) : null;
 
   return (
     <Pressable
@@ -56,6 +103,11 @@ function StockRow({ item }: { item: StockInfo }) {
         </Text>
         <Text style={styles.stockSub}>
           {item.code} · {item.market}
+          {shares !== null
+            ? shares > 0
+              ? ` · 예산 ${shares}주`
+              : ' · 예산 초과'
+            : ''}
         </Text>
       </View>
 
@@ -85,8 +137,15 @@ Separator.displayName = 'Separator';
 
 export default function MarketScreen() {
   const [search, setSearch] = useState('');
+  const [budget, setBudget] = useState('');
+  const [affordableOnly, setAffordableOnly] = useState(false);
   const { refreshQuotes } = usePortfolioStore();
   const lazyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const budgetNum = useMemo(() => {
+    const n = parseInt(budget.replace(/,/g, ''), 10);
+    return isNaN(n) || n < 0 ? 0 : n;
+  }, [budget]);
 
   // 화면 진입 시 상위 20개 시세 갱신
   useEffect(() => {
@@ -103,13 +162,20 @@ export default function MarketScreen() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return STOCKS;
-    return STOCKS.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.code.includes(q),
-    );
-  }, [search]);
+    let list = q
+      ? STOCKS.filter(
+          (s) => s.name.toLowerCase().includes(q) || s.code.includes(q),
+        )
+      : STOCKS;
+
+    // 예산 내 종목: 1주 이상 살 수 있는 종목만 저가순 정렬.
+    if (affordableOnly && budgetNum > 0) {
+      list = list
+        .filter((s) => refPrice(s.code) <= budgetNum)
+        .sort((a, b) => refPrice(a.code) - refPrice(b.code));
+    }
+    return list;
+  }, [search, affordableOnly, budgetNum]);
 
   // 검색 결과 변경 시 보이는 종목 시세 lazy 갱신 (10개 단위)
   const handleSearchChange = useCallback(
@@ -138,26 +204,41 @@ export default function MarketScreen() {
   );
 
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<StockInfo>) => <StockRow item={item} />,
-    [],
+    ({ item }: ListRenderItemInfo<StockInfo>) => (
+      <StockRow item={item} budget={budgetNum} />
+    ),
+    [budgetNum],
   );
 
   const keyExtractor = useCallback((item: StockInfo) => item.code, []);
 
+  const emptyText =
+    affordableOnly && budgetNum > 0
+      ? '이 예산으로 살 수 있는 종목이 없습니다.'
+      : '검색 결과가 없습니다.';
+
   return (
     <Screen padded={false} bg={Colors.bg.base}>
-      <MarketHeader search={search} onSearch={handleSearchChange} />
+      <MarketHeader
+        search={search}
+        onSearch={handleSearchChange}
+        budget={budget}
+        onBudget={setBudget}
+        affordableOnly={affordableOnly}
+        onToggleAffordable={() => setAffordableOnly((v) => !v)}
+      />
       <FlatList
         data={filtered}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
+        extraData={budgetNum}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         ItemSeparatorComponent={Separator}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>검색 결과가 없습니다.</Text>
+            <Text style={styles.emptyText}>{emptyText}</Text>
           </View>
         }
       />
@@ -179,6 +260,35 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     marginBottom: Spacing.xs,
+  },
+  budgetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  budgetInput: {
+    flex: 1,
+  },
+  affordChip: {
+    paddingHorizontal: Spacing.md,
+    height: 40,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border.base,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.bg.base,
+  },
+  affordChipOn: {
+    backgroundColor: Colors.brand.tint,
+    borderColor: Colors.brand.primary,
+  },
+  affordChipText: {
+    ...Type.label1,
+    color: Colors.text.alternative,
+  },
+  affordChipTextOn: {
+    color: Colors.brand.primary,
   },
   listContent: {
     paddingHorizontal: Spacing.page,
