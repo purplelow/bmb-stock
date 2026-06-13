@@ -1,16 +1,26 @@
 /**
  * 크로스플랫폼 다이얼로그.
- * React Native의 Alert.alert는 웹(react-native-web)에서 no-op이라
- * 웹에서는 window.alert/confirm으로 폴백한다.
+ * - 정보성 알림(showAlert) → 공통 토스트(브랜드 컬러 + 블러).
+ * - 확인/취소(showConfirm) → 네이티브 Alert(웹은 window.confirm). 토스트로는 못 물음.
  */
 import { Alert, Platform } from 'react-native';
 
+import { toast } from '@/components/ds/toast';
+
+/** 제목 키워드로 토스트 톤 추정. 진짜 오류만 빨강, 완료는 퍼플, 그 외 안내(info). */
+function toneFromTitle(title: string): 'success' | 'error' | 'info' {
+  if (/실패|오류/.test(title)) return 'error';
+  if (/완료|적용|저장|등록|초기화|해제/.test(title)) return 'success';
+  return 'info';
+}
+
+/**
+ * 정보성 알림 — 공통 토스트로 표시.
+ * 제목+본문을 한 줄로 합치되, 제목이 본문의 요약이면 본문만 보여 깔끔하게.
+ */
 export function showAlert(title: string, message?: string): void {
-  if (Platform.OS === 'web') {
-    window.alert(message ? `${title}\n\n${message}` : title);
-    return;
-  }
-  Alert.alert(title, message);
+  const text = message ? `${title} · ${message}` : title;
+  toast.show(text, toneFromTitle(title));
 }
 
 export interface ConfirmOptions {

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 
 import { AppIntro } from '@/components/AppIntro';
+import { ToastHost } from '@/components/ds';
 import { Colors } from '@/constants/theme';
 import { hydrateAll, useEngineStore, useSettingsStore } from '@/core/store';
 import { autoTrader } from '@/core/engine/autoTrader';
@@ -73,6 +74,8 @@ export default function RootLayout() {
         />
         <Stack.Screen name="strategy/edit" options={{ presentation: 'modal' }} />
       </Stack>
+      {/* 공통 토스트 호스트 — 화면 위에 떠서 알림 표시(인트로 아래에 위치). */}
+      <ToastHost />
       {/* 네이티브 스플래시에서 이어지는 브랜드 인트로. 페이드아웃 후 언마운트. */}
       {!introDone && <AppIntro ready={ready} onFinish={() => setIntroDone(true)} />}
     </>

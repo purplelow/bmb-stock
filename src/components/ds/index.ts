@@ -39,3 +39,6 @@ export type { SegmentedProps, SegmentedOption } from './segmented';
 
 export { Stepper } from './stepper';
 export type { StepperProps } from './stepper';
+
+export { ToastHost, toast } from './toast';
+export type { ToastType } from './toast';
