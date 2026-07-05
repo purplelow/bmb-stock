@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": false,
+    "sourceMap": true,
+    "outDir": "dist",
+    "rootDir": "..",
+    "baseUrl": ".",
+    "paths": { "@/*": ["../src/*"] },
+    "types": ["node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "../src/core/types.ts",
+    "../src/core/engine/indicators.ts",
+    "../src/core/engine/strategies.ts",
+    "../src/data/stocks.ts"
+  ],
+  "exclude": ["dist", "node_modules"]
+}

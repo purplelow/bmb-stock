@@ -1,0 +1,28 @@
+[
+  {
+    "id": "gc-samsung",
+    "name": "삼성전자 골든크로스",
+    "stockCode": "005930",
+    "stockName": "삼성전자",
+    "type": "golden_cross",
+    "params": { "shortPeriod": 5, "longPeriod": 20 },
+    "budget": 300000,
+    "orderQty": 1,
+    "enabled": true,
+    "createdAt": 1751000000000,
+    "realizedPnl": 0
+  },
+  {
+    "id": "band-hynix",
+    "name": "SK하이닉스 목표밴드",
+    "stockCode": "000660",
+    "stockName": "SK하이닉스",
+    "type": "target_band",
+    "params": { "buyBelowPrice": 150000, "targetPrice": 200000, "stopLossPrice": 130000 },
+    "budget": 500000,
+    "orderQty": 1,
+    "enabled": false,
+    "createdAt": 1751000000000,
+    "realizedPnl": 0
+  }
+]

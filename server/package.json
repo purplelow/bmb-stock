@@ -1,0 +1,19 @@
+{
+  "name": "setario-trader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "맥미니 24시간 무인 한국주식 자동매매 데몬 (KIS OpenAPI)",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node --import ./paths-hook.mjs dist/server/src/index.js",
+    "check": "tsx src/index.ts --check-config",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "~5.7.2"
+  }
+}

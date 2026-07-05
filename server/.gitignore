@@ -1,0 +1,7 @@
+.env
+data/
+logs/
+dist/
+node_modules/
+config/strategies.json
+config/holidays.json
