@@ -10,7 +10,8 @@
     "start": "node --import ./paths-hook.mjs dist/server/src/index.js",
     "check": "tsx src/index.ts --check-config",
     "typecheck": "tsc --noEmit",
-    "smoke": "tsx src/smoke.ts"
+    "smoke": "tsx src/smoke.ts",
+    "telegram:setup": "tsx src/telegram-setup.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
