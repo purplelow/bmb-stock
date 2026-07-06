@@ -301,13 +301,19 @@ export function loadConfig(): AppConfig {
     'TICK_INTERVAL_SEC',
     5,
   );
+  // 안전장치 한도도 모드별 오버라이드 지원(KIS_VTS_/KIS_REAL_ 접두어).
+  // 모의는 가상 자금이라 넉넉히, 실전은 보수적 기본값을 각각 유지할 수 있다.
   const dailyLossLimit = parseIntStrict(
-    envValue(fileEnv, 'DAILY_LOSS_LIMIT') || '50000',
+    envValue(fileEnv, `${P}DAILY_LOSS_LIMIT`) ||
+      envValue(fileEnv, 'DAILY_LOSS_LIMIT') ||
+      '50000',
     'DAILY_LOSS_LIMIT',
     0,
   );
   const maxOrderAmount = parseIntStrict(
-    envValue(fileEnv, 'MAX_ORDER_AMOUNT') || '100000',
+    envValue(fileEnv, `${P}MAX_ORDER_AMOUNT`) ||
+      envValue(fileEnv, 'MAX_ORDER_AMOUNT') ||
+      '100000',
     'MAX_ORDER_AMOUNT',
     1,
   );
