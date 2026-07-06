@@ -32,8 +32,13 @@ const PROD_BASE = 'https://openapi.koreainvestment.com:9443';
 const VTS_BASE = 'https://openapivts.koreainvestment.com:29443';
 
 const TOKEN_REFRESH_LEAD_MS = 60 * 60 * 1000; // 만료 1시간 전 갱신
-const THROTTLE_REAL_MS = 60;
-const THROTTLE_VTS_MS = 350;
+// 문서상 실전 20건/초이나 실측(개인 계좌)에서 60ms 간격도 EGW00201이 발생 → 보수적으로 완화.
+// 데몬은 tick당 호출이 소수라 응답성 손해 없음.
+const THROTTLE_REAL_MS = 350;
+const THROTTLE_VTS_MS = 500;
+/** 초당 한도 초과(EGW00201) 시 재시도 횟수/대기 */
+const RATE_LIMIT_RETRIES = 2;
+const RATE_LIMIT_BACKOFF_MS = 800;
 
 // ───────────────────────── KIS 응답 타입(필요 필드만) ─────────────────────────
 
@@ -284,13 +289,24 @@ export class KisClient {
     extraHeaders?: Headers,
   ): Promise<T> {
     const qs = new URLSearchParams(params).toString();
-    const headers = await this.commonHeaders(trId, extraHeaders);
-    const res = await this.enqueue(() =>
-      fetch(`${this.baseUrl}${path}?${qs}`, { method: 'GET', headers }),
-    );
-    const json = (await res.json()) as T;
-    this.assertOk(json);
-    return json;
+    // 초당 한도 초과(EGW00201)는 일시적 → 백오프 후 재시도.
+    for (let attempt = 0; ; attempt++) {
+      const headers = await this.commonHeaders(trId, extraHeaders);
+      const res = await this.enqueue(() =>
+        fetch(`${this.baseUrl}${path}?${qs}`, { method: 'GET', headers }),
+      );
+      const json = (await res.json()) as T;
+      try {
+        this.assertOk(json);
+        return json;
+      } catch (err) {
+        const rateLimited =
+          err instanceof KisApiError &&
+          (err.code === 'EGW00201' || err.message.includes('초당 거래건수'));
+        if (!rateLimited || attempt >= RATE_LIMIT_RETRIES) throw err;
+        await new Promise((r) => setTimeout(r, RATE_LIMIT_BACKOFF_MS * (attempt + 1)));
+      }
+    }
   }
 
   async post<T extends KisBaseResponse>(
