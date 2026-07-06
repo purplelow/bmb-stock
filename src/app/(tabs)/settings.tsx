@@ -2,7 +2,7 @@
  * 설정 탭 화면
  * 소유: Sonnet #5
  */
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,9 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+
+import { loadKisCredentials } from '@/core/storage';
 
 import {
   Screen,
@@ -60,6 +63,26 @@ export default function SettingsScreen() {
   const [accountNo, setAccountNo] = useState('');
   const [accountProductCode, setAccountProductCode] = useState('01');
   const [kisLoading, setKisLoading] = useState(false);
+  // 등록된 상태에서 '키 재등록'을 눌러 폼을 다시 여는 편집 모드
+  const [kisEditing, setKisEditing] = useState(false);
+  // 연동 완료 카드에 보여줄 마스킹 요약 (원문은 표시하지 않음)
+  const [maskedKis, setMaskedKis] = useState<{ appKey: string; account: string } | null>(null);
+
+  useEffect(() => {
+    // 미등록 상태에서는 카드가 렌더되지 않으므로 클리어 불필요(동기 setState 금지 규칙).
+    if (!kisConfigured) return;
+    let cancelled = false;
+    loadKisCredentials().then((c) => {
+      if (cancelled || !c) return;
+      setMaskedKis({
+        appKey: `${c.appKey.slice(0, 4)}••••••••`,
+        account: `${c.accountNo.slice(0, 4)}****-${c.accountProductCode}`,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [kisConfigured, kisEditing]);
 
   // 안전장치 입력 상태 (원 단위 문자열).
   // RootLayout이 hydrateAll() 완료 전에는 화면을 렌더하지 않으므로
@@ -128,6 +151,7 @@ export default function SettingsScreen() {
       setAppSecret('');
       setAccountNo('');
       setAccountProductCode('01');
+      setKisEditing(false); // 저장 성공 → 연동 완료 카드로 전환
     } catch (e) {
       // 저장 도중 브로커 재구성 실패 시 kisConfigured가 true로 남는
       // 상태 불일치 방지 — 이번 시도에서 플래그가 켜졌다면 롤백.
@@ -262,67 +286,116 @@ export default function SettingsScreen() {
         ))}
       </Card>
 
-      {/* 섹션 2: KIS OpenAPI 연동 */}
+      {/* 섹션 2: KIS OpenAPI 연동 — 등록 여부에 따라 요약 카드 ↔ 입력 폼 전환 */}
       <SectionHeader title="KIS OpenAPI 연동" />
-      <Card style={styles.card}>
-        {kisConfigured && (
-          <View style={styles.kisStatusRow}>
-            <View style={styles.kisRegisteredDot} />
-            <Text style={[Type.label2, { color: Colors.brand.primary }]}>
-              자격증명 등록됨
-            </Text>
+      {kisConfigured && !kisEditing ? (
+        <Card style={styles.card}>
+          <View style={styles.kisDoneHeader}>
+            <View style={styles.kisDoneBadge}>
+              <Ionicons
+                name="shield-checkmark"
+                size={22}
+                color={Colors.brand.primary}
+              />
+            </View>
+            <View style={styles.kisDoneTitleWrap}>
+              <Text style={[Type.body1, { color: Colors.text.title }]}>
+                연동 완료
+              </Text>
+              <Text
+                style={[Type.caption1, { color: Colors.text.alternative }]}
+              >
+                자격증명이 기기에 안전하게 저장되어 있어요
+              </Text>
+            </View>
           </View>
-        )}
-        <Input
-          label="앱키 (App Key)"
-          value={appKey}
-          onChangeText={setAppKey}
-          placeholder="발급받은 앱키를 입력하세요"
-          autoCapitalize="none"
-          style={styles.inputGap}
-        />
-        <Input
-          label="앱시크릿 (App Secret)"
-          value={appSecret}
-          onChangeText={setAppSecret}
-          placeholder="발급받은 앱시크릿을 입력하세요"
-          secureTextEntry
-          autoCapitalize="none"
-          style={styles.inputGap}
-        />
-        <Input
-          label="계좌번호 (앞 8자리)"
-          value={accountNo}
-          onChangeText={setAccountNo}
-          placeholder="12345678"
-          keyboardType="number-pad"
-          style={styles.inputGap}
-        />
-        <Input
-          label="상품코드 (기본 01)"
-          value={accountProductCode}
-          onChangeText={setAccountProductCode}
-          placeholder="01"
-          keyboardType="number-pad"
-          style={styles.inputGap}
-        />
-        <Button
-          label="저장"
-          onPress={handleSaveKis}
-          loading={kisLoading}
-          fullWidth
-          style={styles.btnGap}
-        />
-        {kisConfigured && (
-          <Button
-            label="연동 해제"
-            variant="ghost"
-            onPress={handleClearKis}
-            fullWidth
-            style={styles.btnGapSm}
+
+          <View style={styles.kisInfoBox}>
+            <View style={styles.kisInfoRow}>
+              <Text style={styles.kisInfoLabel}>앱키</Text>
+              <Text style={styles.kisInfoValue}>
+                {maskedKis?.appKey ?? '••••••••'}
+              </Text>
+            </View>
+            <View style={styles.kisInfoDivider} />
+            <View style={styles.kisInfoRow}>
+              <Text style={styles.kisInfoLabel}>계좌번호</Text>
+              <Text style={styles.kisInfoValue}>
+                {maskedKis?.account ?? '****'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.kisBtnRow}>
+            <Button
+              label="키 재등록"
+              variant="secondary"
+              size="md"
+              onPress={() => setKisEditing(true)}
+              style={styles.kisBtnHalf}
+            />
+            <Button
+              label="연동 해제"
+              variant="ghost"
+              size="md"
+              onPress={handleClearKis}
+              style={styles.kisBtnHalf}
+            />
+          </View>
+        </Card>
+      ) : (
+        <Card style={styles.card}>
+          <Input
+            label="앱키 (App Key)"
+            value={appKey}
+            onChangeText={setAppKey}
+            placeholder="발급받은 앱키를 입력하세요"
+            autoCapitalize="none"
+            style={styles.inputGap}
           />
-        )}
-      </Card>
+          <Input
+            label="앱시크릿 (App Secret)"
+            value={appSecret}
+            onChangeText={setAppSecret}
+            placeholder="발급받은 앱시크릿을 입력하세요"
+            secureTextEntry
+            autoCapitalize="none"
+            style={styles.inputGap}
+          />
+          <Input
+            label="계좌번호 (앞 8자리)"
+            value={accountNo}
+            onChangeText={setAccountNo}
+            placeholder="12345678"
+            keyboardType="number-pad"
+            style={styles.inputGap}
+          />
+          <Input
+            label="상품코드 (기본 01)"
+            value={accountProductCode}
+            onChangeText={setAccountProductCode}
+            placeholder="01"
+            keyboardType="number-pad"
+            style={styles.inputGap}
+          />
+          <Button
+            label="저장"
+            onPress={handleSaveKis}
+            loading={kisLoading}
+            fullWidth
+            style={styles.btnGap}
+          />
+          {kisEditing && (
+            <Button
+              label="취소"
+              variant="ghost"
+              onPress={() => setKisEditing(false)}
+              fullWidth
+              style={styles.btnGapSm}
+            />
+          )}
+        </Card>
+      )}
 
       {/* 섹션 3: 안전장치 */}
       <SectionHeader title="안전장치" />
@@ -543,20 +616,55 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
   },
-  kisStatusRow: {
+  kisDoneHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
-    marginBottom: Spacing.md,
-    paddingBottom: Spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border.light,
+    gap: Spacing.md,
   },
-  kisRegisteredDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.brand.primary,
+  kisDoneBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.brand.tint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kisDoneTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  kisInfoBox: {
+    backgroundColor: Colors.bg.surface,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.lg,
+    marginTop: Spacing.lg,
+  },
+  kisInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.md,
+  },
+  kisInfoLabel: {
+    ...Type.label2,
+    color: Colors.text.alternative,
+  },
+  kisInfoValue: {
+    ...Type.label1,
+    color: Colors.text.title,
+    fontVariant: ['tabular-nums'],
+  },
+  kisInfoDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.border.base,
+  },
+  kisBtnRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginTop: Spacing.lg,
+  },
+  kisBtnHalf: {
+    flex: 1,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
