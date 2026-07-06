@@ -256,19 +256,26 @@ export function loadConfig(): AppConfig {
   }
   const mode = modeRaw as 'vts' | 'real';
 
-  const appKey = envValue(fileEnv, 'KIS_APP_KEY');
-  const appSecret = envValue(fileEnv, 'KIS_APP_SECRET');
-  const accountNo = envValue(fileEnv, 'KIS_ACCOUNT_NO');
-  const productCode = envValue(fileEnv, 'KIS_ACCOUNT_PRODUCT_CODE') || '01';
+  // 모드별 키 세트(KIS_VTS_* / KIS_REAL_*)를 우선 사용하고,
+  // 없으면 구버전 공용 키(KIS_APP_KEY 등)로 폴백한다.
+  // → 실전·모의 키를 동시에 적재해두고 KIS_MODE 한 줄로 전환 가능.
+  const P = mode === 'real' ? 'KIS_REAL_' : 'KIS_VTS_';
+  const appKey = envValue(fileEnv, `${P}APP_KEY`) || envValue(fileEnv, 'KIS_APP_KEY');
+  const appSecret = envValue(fileEnv, `${P}APP_SECRET`) || envValue(fileEnv, 'KIS_APP_SECRET');
+  const accountNo = envValue(fileEnv, `${P}ACCOUNT_NO`) || envValue(fileEnv, 'KIS_ACCOUNT_NO');
+  const productCode =
+    envValue(fileEnv, `${P}ACCOUNT_PRODUCT_CODE`) ||
+    envValue(fileEnv, 'KIS_ACCOUNT_PRODUCT_CODE') ||
+    '01';
 
   const missing: string[] = [];
-  if (!appKey) missing.push('KIS_APP_KEY');
-  if (!appSecret) missing.push('KIS_APP_SECRET');
-  if (!accountNo) missing.push('KIS_ACCOUNT_NO');
+  if (!appKey) missing.push(`${P}APP_KEY`);
+  if (!appSecret) missing.push(`${P}APP_SECRET`);
+  if (!accountNo) missing.push(`${P}ACCOUNT_NO`);
   if (missing.length > 0) {
     throw new ConfigError(
       `필수 환경변수가 비어 있습니다: ${missing.join(', ')}\n` +
-        `server/.env 파일을 작성하세요 (cp .env.example .env 후 값 입력).`,
+        `현재 KIS_MODE=${mode} — 해당 모드의 키 세트를 server/.env에 입력하세요.`,
     );
   }
   if (!/^\d{8}$/.test(accountNo)) {

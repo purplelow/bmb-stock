@@ -23,19 +23,24 @@ function loadDotEnv(): Record<string, string> {
 
 async function main(): Promise<void> {
   const env = loadDotEnv();
-  const { KIS_APP_KEY, KIS_APP_SECRET, KIS_ACCOUNT_NO } = env;
-  if (!KIS_APP_KEY || !KIS_APP_SECRET || !KIS_ACCOUNT_NO) {
-    console.error('.env에 KIS_APP_KEY / KIS_APP_SECRET / KIS_ACCOUNT_NO가 필요합니다.');
+  // 모드 지정: npm run smoke [vts|real] (기본 real). 모드별 키 세트 우선, 구버전 공용 키 폴백.
+  const mode = (process.argv[2] === 'vts' ? 'vts' : 'real') as 'vts' | 'real';
+  const P = mode === 'real' ? 'KIS_REAL_' : 'KIS_VTS_';
+  const appKey = env[`${P}APP_KEY`] || env.KIS_APP_KEY;
+  const appSecret = env[`${P}APP_SECRET`] || env.KIS_APP_SECRET;
+  const accountNo = env[`${P}ACCOUNT_NO`] || env.KIS_ACCOUNT_NO;
+  if (!appKey || !appSecret || !accountNo) {
+    console.error(`.env에 ${P}APP_KEY / ${P}APP_SECRET / ${P}ACCOUNT_NO가 필요합니다.`);
     process.exit(1);
   }
 
-  console.log('── 읽기 전용 스모크 테스트 (실전 도메인, 주문 없음) ──');
+  console.log(`── 읽기 전용 스모크 테스트 (${mode === 'real' ? '실전' : '모의(VTS)'} 도메인, 주문 없음) ──`);
 
-  const broker = new KisBroker('real', {
-    appKey: KIS_APP_KEY,
-    appSecret: KIS_APP_SECRET,
-    accountNo: KIS_ACCOUNT_NO,
-    accountProductCode: env.KIS_ACCOUNT_PRODUCT_CODE || '01',
+  const broker = new KisBroker(mode, {
+    appKey,
+    appSecret,
+    accountNo,
+    accountProductCode: env[`${P}ACCOUNT_PRODUCT_CODE`] || env.KIS_ACCOUNT_PRODUCT_CODE || '01',
   });
 
   console.log('[1/3] 접근토큰 발급 + 현재가 조회 (삼성전자 005930)...');
