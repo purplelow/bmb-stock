@@ -13,9 +13,18 @@ export interface EmptyStateProps {
   actionLabel?: string;
   /** 액션 버튼 콜백 */
   onAction?: () => void;
+  /** true면 액션 버튼을 pill(완전 라운드) 형태로 렌더링 (기본: false) */
+  pill?: boolean;
 }
 
-export function EmptyState({ icon, title, description, actionLabel, onAction }: EmptyStateProps) {
+export function EmptyState({
+  icon,
+  title,
+  description,
+  actionLabel,
+  onAction,
+  pill = false,
+}: EmptyStateProps) {
   return (
     <View style={styles.container}>
       <View style={styles.iconWrap}>
@@ -29,6 +38,7 @@ export function EmptyState({ icon, title, description, actionLabel, onAction }: 
           onPress={onAction}
           variant="secondary"
           size="md"
+          pill={pill}
           style={styles.button}
         />
       ) : null}

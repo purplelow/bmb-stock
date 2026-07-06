@@ -12,24 +12,38 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 
-import { AmountText, Input, Screen } from '@/components/ds';
+import { AmountText, Input, Screen, Segmented, Sparkline, StockAvatar } from '@/components/ds';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { STOCKS } from '@/data/stocks';
 import { SEED_PRICES, DEFAULT_SEED_PRICE } from '@/data/seedPrices';
 import { StockInfo } from '@/core/types';
 import { usePortfolioStore } from '@/core/store/usePortfolioStore';
 import { useSettingsStore } from '@/core/store/useSettingsStore';
+import { getBroker } from '@/core/broker';
 import { formatPct } from '@/core/utils/format';
 
 // 화면 진입 시 갱신할 상위 종목 수
 const INITIAL_QUOTE_COUNT = 20;
 // lazy 갱신 배치 크기
 const LAZY_BATCH_SIZE = 10;
+// 스파크라인 lazy 로드 상한 (검색 결과 상위 N개만)
+const SPARKLINE_LOAD_LIMIT = 15;
 
 /** 예산 필터·정렬 기준가(정적 참조가). 행의 'N주' 표시는 실시간 시세를 쓴다. */
 function refPrice(code: string): number {
   return SEED_PRICES[code] ?? DEFAULT_SEED_PRICE;
 }
+
+type MarketFilter = 'all' | 'KOSPI' | 'KOSDAQ';
+
+const MARKET_FILTER_OPTIONS: { label: string; value: MarketFilter }[] = [
+  { label: '전체', value: 'all' },
+  { label: 'KOSPI', value: 'KOSPI' },
+  { label: 'KOSDAQ', value: 'KOSDAQ' },
+];
+
+// 종목 코드 → 스파크라인 종가 배열 캐시(화면 생명주기 동안 유지, 실패 종목은 저장하지 않음)
+const sparklineCache = new Map<string, number[]>();
 
 interface MarketHeaderProps {
   search: string;
@@ -38,6 +52,8 @@ interface MarketHeaderProps {
   onBudget: (v: string) => void;
   affordableOnly: boolean;
   onToggleAffordable: () => void;
+  marketFilter: MarketFilter;
+  onMarketFilter: (v: MarketFilter) => void;
 }
 
 function MarketHeader({
@@ -47,6 +63,8 @@ function MarketHeader({
   onBudget,
   affordableOnly,
   onToggleAffordable,
+  marketFilter,
+  onMarketFilter,
 }: MarketHeaderProps) {
   const mode = useSettingsStore((s) => s.mode);
   return (
@@ -64,12 +82,14 @@ function MarketHeader({
           시뮬레이션 모드 — 실제 주가가 아닌 가상 생성 시세입니다
         </Text>
       )}
-      <Input
-        value={search}
-        onChangeText={onSearch}
-        placeholder="종목명 또는 코드 검색"
-        style={styles.searchInput}
-      />
+      <View style={styles.searchPillWrap}>
+        <Input
+          value={search}
+          onChangeText={onSearch}
+          placeholder="종목명 또는 코드 검색"
+          style={styles.searchInput}
+        />
+      </View>
       <View style={styles.budgetRow}>
         <Input
           value={budget}
@@ -93,11 +113,24 @@ function MarketHeader({
           </Text>
         </Pressable>
       </View>
+      <Segmented
+        options={MARKET_FILTER_OPTIONS}
+        value={marketFilter}
+        onChange={(v) => onMarketFilter(v as MarketFilter)}
+      />
     </View>
   );
 }
 
-function StockRow({ item, budget }: { item: StockInfo; budget: number }) {
+function StockRow({
+  item,
+  budget,
+  sparkData,
+}: {
+  item: StockInfo;
+  budget: number;
+  sparkData?: number[];
+}) {
   const quote = usePortfolioStore((s) => s.quotes[item.code]);
 
   const price = quote?.price ?? 0;
@@ -106,11 +139,17 @@ function StockRow({ item, budget }: { item: StockInfo; budget: number }) {
   const unitPrice = price > 0 ? price : refPrice(item.code);
   const shares = budget > 0 && unitPrice > 0 ? Math.floor(budget / unitPrice) : null;
 
+  const changeColor =
+    changeRate > 0 ? Colors.trade.buy : changeRate < 0 ? Colors.trade.sell : Colors.text.alternative;
+  const changeMarker = changeRate > 0 ? '▲ ' : changeRate < 0 ? '▼ ' : '';
+
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
       onPress={() => router.push(`/stock/${item.code}`)}
     >
+      <StockAvatar name={item.name} code={item.code} size={40} />
+
       <View style={styles.rowLeft}>
         <Text style={styles.stockName} numberOfLines={1}>
           {item.name}
@@ -125,16 +164,23 @@ function StockRow({ item, budget }: { item: StockInfo; budget: number }) {
         </Text>
       </View>
 
+      {sparkData && sparkData.length >= 2 ? (
+        <View style={styles.sparkWrap}>
+          <Sparkline data={sparkData} width={64} height={28} />
+        </View>
+      ) : null}
+
       <View style={styles.rowRight}>
         {quote ? (
           <>
-            <AmountText value={price} format="krw" size="sm" style={styles.priceText} />
-            <Text
-              style={[
-                styles.changeRate,
-                { color: changeRate > 0 ? Colors.trade.buy : changeRate < 0 ? Colors.trade.sell : Colors.text.alternative },
-              ]}
-            >
+            <AmountText
+              value={price}
+              format="krw"
+              size="sm"
+              style={styles.priceText}
+            />
+            <Text style={[styles.changeRate, { color: changeColor }]}>
+              {changeMarker}
               {formatPct(changeRate)}
             </Text>
           </>
@@ -153,8 +199,12 @@ export default function MarketScreen() {
   const [search, setSearch] = useState('');
   const [budget, setBudget] = useState('');
   const [affordableOnly, setAffordableOnly] = useState(false);
+  const [marketFilter, setMarketFilter] = useState<MarketFilter>('all');
+  const [sparkVersion, setSparkVersion] = useState(0);
   const { refreshQuotes } = usePortfolioStore();
+  const mode = useSettingsStore((s) => s.mode);
   const lazyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sparkLoadingRef = useRef<Set<string>>(new Set());
 
   const budgetNum = useMemo(() => {
     const n = parseInt(budget.replace(/,/g, ''), 10);
@@ -182,6 +232,10 @@ export default function MarketScreen() {
         )
       : STOCKS;
 
+    if (marketFilter !== 'all') {
+      list = list.filter((s) => s.market === marketFilter);
+    }
+
     // 예산 내 종목: 1주 이상 살 수 있는 종목만 저가순 정렬.
     if (affordableOnly && budgetNum > 0) {
       list = list
@@ -189,7 +243,7 @@ export default function MarketScreen() {
         .sort((a, b) => refPrice(a.code) - refPrice(b.code));
     }
     return list;
-  }, [search, affordableOnly, budgetNum]);
+  }, [search, affordableOnly, budgetNum, marketFilter]);
 
   // 검색 결과 변경 시 보이는 종목 시세 lazy 갱신 (10개 단위)
   const handleSearchChange = useCallback(
@@ -217,9 +271,43 @@ export default function MarketScreen() {
     [refreshQuotes],
   );
 
+  // 스파크라인 lazy 로드: sim 모드에서만, 검색 결과 상위 N개, 캐시 활용.
+  // vts/real 모드는 실 API 호출 비용 보호를 위해 생략한다.
+  useEffect(() => {
+    if (mode !== 'sim') return;
+    const targets = filtered.slice(0, SPARKLINE_LOAD_LIMIT);
+    const broker = getBroker();
+    let cancelled = false;
+
+    targets.forEach((s) => {
+      if (sparklineCache.has(s.code) || sparkLoadingRef.current.has(s.code)) return;
+      sparkLoadingRef.current.add(s.code);
+      broker
+        .getDailyCandles(s.code, 20)
+        .then((candles) => {
+          if (cancelled) return;
+          const closes = candles.map((c) => c.close);
+          if (closes.length >= 2) {
+            sparklineCache.set(s.code, closes);
+            setSparkVersion((v) => v + 1);
+          }
+        })
+        .catch(() => {
+          // 실패는 무시 — 스파크라인 없이 렌더.
+        })
+        .finally(() => {
+          sparkLoadingRef.current.delete(s.code);
+        });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filtered, mode]);
+
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<StockInfo>) => (
-      <StockRow item={item} budget={budgetNum} />
+      <StockRow item={item} budget={budgetNum} sparkData={sparklineCache.get(item.code)} />
     ),
     [budgetNum],
   );
@@ -240,12 +328,14 @@ export default function MarketScreen() {
         onBudget={setBudget}
         affordableOnly={affordableOnly}
         onToggleAffordable={() => setAffordableOnly((v) => !v)}
+        marketFilter={marketFilter}
+        onMarketFilter={setMarketFilter}
       />
       <FlatList
         data={filtered}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
-        extraData={budgetNum}
+        extraData={[budgetNum, sparkVersion]}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -292,8 +382,13 @@ const styles = StyleSheet.create({
     color: Colors.text.assistive,
     marginTop: -2,
   },
-  searchInput: {
+  searchPillWrap: {
+    borderRadius: Radius.full,
+    overflow: 'hidden',
     marginBottom: Spacing.xs,
+  },
+  searchInput: {
+    marginBottom: 0,
   },
   budgetRow: {
     flexDirection: 'row',
@@ -333,6 +428,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: Spacing.md,
     backgroundColor: Colors.bg.base,
+    gap: Spacing.md,
   },
   rowPressed: {
     opacity: 0.7,
@@ -349,16 +445,21 @@ const styles = StyleSheet.create({
     ...Type.caption1,
     color: Colors.text.alternative,
   },
+  sparkWrap: {
+    marginHorizontal: Spacing.xs,
+  },
   rowRight: {
     alignItems: 'flex-end',
     gap: 2,
-    marginLeft: Spacing.sm,
+    marginLeft: Spacing.xs,
   },
   priceText: {
     color: Colors.text.primary,
+    fontVariant: ['tabular-nums'],
   },
   changeRate: {
     ...Type.caption1,
+    fontVariant: ['tabular-nums'],
   },
   noQuote: {
     ...Type.label1,

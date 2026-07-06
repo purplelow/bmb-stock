@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { Colors, Type, Spacing, Radius, Shadow } from '@/constants/theme';
-import { Screen, Card, Chip, AmountText, EmptyState } from '@/components/ds';
+import { Screen, Card, Chip, AmountText, EmptyState, StockAvatar } from '@/components/ds';
 import { useTradeStore } from '@/core/store';
 import { Trade } from '@/core/types';
 import { formatQty, groupByDate } from '@/core/utils/format';
@@ -80,8 +80,13 @@ const TradeRow = React.memo(function TradeRow({ trade }: TradeRowProps) {
 
   const subText = `${formatQty(trade.qty)} @ ${trade.price.toLocaleString('ko-KR')}원`;
 
+  const pnl = trade.realizedPnl;
+  const pnlMarker = pnl !== undefined ? (pnl > 0 ? '▲ ' : pnl < 0 ? '▼ ' : '') : '';
+
   return (
     <View style={styles.tradeRow}>
+      <StockAvatar name={trade.name} code={trade.code} size={36} />
+
       {/* 왼쪽 영역 */}
       <View style={styles.tradeLeft}>
         <View style={styles.tradeTopLine}>
@@ -98,15 +103,20 @@ const TradeRow = React.memo(function TradeRow({ trade }: TradeRowProps) {
 
       {/* 오른쪽 영역 */}
       <View style={styles.tradeRight}>
-        <AmountText value={trade.amount} format="krw" size="sm" />
-        {trade.side === 'sell' && trade.realizedPnl !== undefined ? (
-          <AmountText
-            value={trade.realizedPnl}
-            format="signedKrw"
-            size="sm"
-            colorBySign
-            style={styles.pnlText}
-          />
+        <AmountText value={trade.amount} format="krw" size="sm" style={styles.tabularNum} />
+        {trade.side === 'sell' && pnl !== undefined ? (
+          <View style={styles.pnlRow}>
+            <Text style={[styles.pnlMarker, { color: pnl > 0 ? Colors.trade.buy : pnl < 0 ? Colors.trade.sell : Colors.text.alternative }]}>
+              {pnlMarker}
+            </Text>
+            <AmountText
+              value={pnl}
+              format="signedKrw"
+              size="sm"
+              colorBySign
+              style={styles.tabularNum}
+            />
+          </View>
         ) : null}
       </View>
     </View>
@@ -294,6 +304,7 @@ const styles = StyleSheet.create({
 
   summaryAmount: {
     marginBottom: Spacing.md,
+    fontVariant: ['tabular-nums'],
   },
 
   summaryDivider: {
@@ -381,11 +392,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
+    gap: Spacing.md,
   },
 
   tradeLeft: {
     flex: 1,
-    marginRight: Spacing.md,
     gap: 2,
   },
 
@@ -417,5 +428,19 @@ const styles = StyleSheet.create({
 
   pnlText: {
     marginTop: 2,
+  },
+
+  pnlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  pnlMarker: {
+    ...Type.label1,
+    fontVariant: ['tabular-nums'],
+  },
+
+  tabularNum: {
+    fontVariant: ['tabular-nums'],
   },
 });

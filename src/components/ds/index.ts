@@ -42,3 +42,11 @@ export type { StepperProps } from './stepper';
 
 export { ToastHost, toast } from './toast';
 export type { ToastType } from './toast';
+
+export { ModeBanner } from './mode-banner';
+
+export { StatCard } from './stat-card';
+export type { StatCardProps, StatCardTone } from './stat-card';
+
+export { StockAvatar } from './stock-avatar';
+export type { StockAvatarProps } from './stock-avatar';

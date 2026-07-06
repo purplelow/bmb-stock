@@ -5,7 +5,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -123,8 +123,6 @@ function ToastItem({ data, onDone }: { data: ToastPayload; onDone: (id: number) 
 
 export function ToastHost() {
   const [items, setItems] = useState<ToastPayload[]>([]);
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
 
   useEffect(() => {
     const listener: Listener = (t) => {

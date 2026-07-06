@@ -2,7 +2,7 @@
  * 홈 대시보드 — 세타리오 앱 메인 화면
  * 소유: 화면 담당 Sonnet #1
  */
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { Colors, Spacing, Type, Radius, Shadow } from '@/constants/theme';
+import { Colors, Spacing, Type, Radius } from '@/constants/theme';
 import {
   Screen,
   Card,
@@ -21,33 +21,36 @@ import {
   SectionHeader,
   EmptyState,
   Button,
+  ModeBanner,
+  StatCard,
+  StockAvatar,
+  Sparkline,
 } from '@/components/ds';
 import { usePortfolioStore } from '@/core/store/usePortfolioStore';
 import { useSettingsStore } from '@/core/store/useSettingsStore';
 import { useEngineStore } from '@/core/store/useEngineStore';
 import { useTradeStore } from '@/core/store/useTradeStore';
-import { MarketMode, Holding, Trade } from '@/core/types';
-import { formatKRW, formatSignedKRW, formatPct, formatTime } from '@/core/utils/format';
+import { useStrategyStore } from '@/core/store/useStrategyStore';
+import { getBroker } from '@/core/broker';
+import { Holding, Trade } from '@/core/types';
+import { formatKRW, formatSignedKRW, formatCompactKRW, formatTime } from '@/core/utils/format';
 
-// ─── 모드 칩 ────────────────────────────────────────────────────────────────
+// ─── 인사 헤더 ────────────────────────────────────────────────────────────────
 
-function ModeChip({ mode }: { mode: MarketMode }) {
-  if (mode === 'sim') {
-    return <Chip label="시뮬레이션" tone="green" size="sm" />;
-  }
-  if (mode === 'vts') {
-    return <Chip label="모의투자" tone="navy" size="sm" />;
-  }
-  return <Chip label="실전투자" tone="red" size="sm" />;
+function getGreeting(hour: number): string {
+  if (hour >= 5 && hour < 11) return '좋은 아침이에요 ☀️';
+  if (hour >= 11 && hour < 17) return '좋은 하루예요 👋';
+  if (hour >= 17 && hour < 22) return '오늘도 수고했어요 🌆';
+  return '편안한 밤이에요 🌙';
 }
 
-// ─── 헤더 ────────────────────────────────────────────────────────────────────
-
-function HomeHeader({ mode }: { mode: MarketMode }) {
+function GreetingHeader() {
+  const greeting = getGreeting(new Date().getHours());
   return (
     <View style={styles.header}>
       <Text style={styles.logoText}>Setario</Text>
-      <ModeChip mode={mode} />
+      <Text style={styles.greeting}>{greeting}</Text>
+      <Text style={styles.greetingSub}>오늘의 포트폴리오를 확인하세요</Text>
     </View>
   );
 }
@@ -56,54 +59,31 @@ function HomeHeader({ mode }: { mode: MarketMode }) {
 
 interface HeroCardProps {
   totalAsset: number;
-  unrealizedPnl: number;
-  unrealizedPnlRate: number;
-  cash: number;
-  stockValue: number;
+  todayPnl: number;
+  todayPnlRate: number;
+  trendData: number[];
 }
 
-function HeroCard({
-  totalAsset,
-  unrealizedPnl,
-  unrealizedPnlRate,
-  cash,
-  stockValue,
-}: HeroCardProps) {
+function HeroCard({ totalAsset, todayPnl, todayPnlRate, trendData }: HeroCardProps) {
   return (
-    <View style={styles.heroCard}>
-      <Text style={styles.heroLabel}>총자산</Text>
-      <AmountText value={totalAsset} format="krw" size="xl" style={styles.heroAmount} />
-
-      {/* 평가손익 / 수익률 */}
-      <View style={styles.heroRow}>
-        <AmountText
-          value={unrealizedPnl}
-          format="signedKrw"
-          size="sm"
-          colorBySign
-        />
-        <Text style={styles.heroDivider}> · </Text>
-        <AmountText
-          value={unrealizedPnlRate}
-          format="pct"
-          size="sm"
-          colorBySign
-        />
-      </View>
-
-      {/* 하단 구분 행 */}
-      <View style={styles.heroBottomRow}>
-        <View style={styles.heroBottomItem}>
-          <Text style={styles.heroBottomLabel}>현금</Text>
-          <Text style={styles.heroBottomValue}>{formatKRW(cash)}</Text>
+    <Card glow padding={Spacing.xl} style={styles.heroCard}>
+      <View style={styles.heroRowMain}>
+        <View style={styles.heroLeft}>
+          <Text style={styles.heroLabel}>총자산</Text>
+          <AmountText value={totalAsset} format="krw" size="xl" style={styles.heroAmount} />
+          <View style={styles.heroPnlRow}>
+            <Text style={styles.heroPnlLabel}>오늘 손익 </Text>
+            <AmountText value={todayPnlRate} format="pct" size="sm" colorBySign />
+            <Text style={styles.heroPnlLabel}> </Text>
+            <AmountText value={todayPnl} format="signedKrw" size="sm" colorBySign />
+          </View>
         </View>
-        <View style={styles.heroBottomSeparator} />
-        <View style={styles.heroBottomItem}>
-          <Text style={styles.heroBottomLabel}>주식평가</Text>
-          <Text style={styles.heroBottomValue}>{formatKRW(stockValue)}</Text>
+        <View style={styles.heroRight}>
+          <Sparkline data={trendData} width={110} height={40} />
+          <Text style={styles.heroSparkLabel}>시장 추세(삼성전자)</Text>
         </View>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -189,6 +169,7 @@ function EngineCard({
           label={running ? '정지' : '시작'}
           variant={running ? 'ghost' : 'primary'}
           size="sm"
+          pill
           disabled={killSwitch}
           onPress={onToggle}
         />
@@ -207,18 +188,24 @@ function HoldingRow({ holding }: { holding: Holding }) {
 
   return (
     <ListRow
+      leading={<StockAvatar name={holding.name} code={holding.code} size={40} />}
       title={holding.name}
       subtitle={`${holding.qty.toLocaleString()}주 · 평단 ${formatKRW(holding.avgPrice)}`}
       right={
         <View style={styles.holdingRight}>
           <AmountText value={evalAmount} format="krw" size="sm" />
-          <AmountText
-            value={pnlRate}
-            format="pct"
-            size="sm"
-            colorBySign
-            style={styles.holdingPct}
-          />
+          <View style={styles.holdingMarkerRow}>
+            <Text style={[styles.holdingMarker, { color: pnlRate >= 0 ? Colors.trade.buy : Colors.trade.sell }]}>
+              {pnlRate >= 0 ? '▲' : '▼'}
+            </Text>
+            <AmountText
+              value={pnlRate}
+              format="pct"
+              size="sm"
+              colorBySign
+              style={styles.holdingPct}
+            />
+          </View>
         </View>
       }
     />
@@ -233,9 +220,10 @@ function TradeRow({ trade }: { trade: Trade }) {
 
   return (
     <ListRow
+      leading={<StockAvatar name={trade.name} code={trade.code} size={40} />}
       title={trade.name}
       subtitle={`${trade.qty.toLocaleString()}주 @ ${formatKRW(trade.price)} · ${formatTime(trade.executedAt)}`}
-      leading={<Chip label={sideLabel} tone={sideTone} size="sm" />}
+      right={<Chip label={sideLabel} tone={sideTone} size="sm" />}
     />
   );
 }
@@ -246,12 +234,14 @@ export default function HomeScreen() {
   const router = useRouter();
 
   const { balance, quotes, loading, refresh } = usePortfolioStore();
-  const { mode } = useSettingsStore();
+  const { safety } = useSettingsStore();
   const { status, start, stop } = useEngineStore();
   const { trades } = useTradeStore();
-  const { safety } = useSettingsStore();
+  const { strategies } = useStrategyStore();
 
   const hydrated = useSettingsStore((s) => s.hydrated);
+
+  const [trendData, setTrendData] = useState<number[]>([]);
 
   // 진입 시 + 새로고침
   useFocusEffect(
@@ -259,6 +249,24 @@ export default function HomeScreen() {
       void refresh();
     }, [refresh]),
   );
+
+  // 마운트 시 1회: 시장 추세용 삼성전자 일봉 로드(실패 무시)
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const candles = await getBroker().getDailyCandles('005930', 30);
+        if (!cancelled && candles.length > 0) {
+          setTrendData(candles.map((c) => c.close));
+        }
+      } catch {
+        // 로드 실패는 무시 — 스파크라인 빈 상태로 유지.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleRefresh = useCallback(() => {
     void refresh();
@@ -284,10 +292,13 @@ export default function HomeScreen() {
 
   const totalAsset = cash + stockValue;
 
-  // 미실현 손익 (현재 평가 - 매입 원가)
+  // 미실현 손익 (현재 평가 - 매입 원가) — 히어로 카드의 '오늘 손익' 자리에 표기
   const investedTotal = holdings.reduce((sum, h) => sum + h.qty * h.avgPrice, 0);
   const unrealizedPnl = stockValue - investedTotal;
   const unrealizedPnlRate = investedTotal > 0 ? (unrealizedPnl / investedTotal) * 100 : 0;
+
+  // 활성 전략 수
+  const activeStrategyCount = strategies.filter((s) => s.enabled).length;
 
   // 최근 자동 체결 3건
   const recentAutoTrades = trades.filter((t) => t.source === 'auto').slice(0, 3);
@@ -311,20 +322,38 @@ export default function HomeScreen() {
       bg={Colors.bg.surface}
       padded={false}
     >
+      {/* 0. 최상단 풀폭 모드 배너 */}
+      <ModeBanner />
+
       <View style={styles.pageWrapper}>
-        {/* 1. 헤더 */}
-        <HomeHeader mode={mode} />
+        {/* 1. 인사 헤더 */}
+        <GreetingHeader />
 
         {/* 2. 총자산 히어로 카드 */}
         <HeroCard
           totalAsset={totalAsset}
-          unrealizedPnl={unrealizedPnl}
-          unrealizedPnlRate={unrealizedPnlRate}
-          cash={cash}
-          stockValue={stockValue}
+          todayPnl={unrealizedPnl}
+          todayPnlRate={unrealizedPnlRate}
+          trendData={trendData}
         />
 
-        {/* 3. 자동매매 상태 카드 */}
+        {/* 3. 스탯 카드 3분할 */}
+        <View style={styles.statRow}>
+          <StatCard label="현금" value={formatCompactKRW(cash)} />
+          <StatCard
+            label="평가손익"
+            value={formatCompactKRW(unrealizedPnl)}
+            tone={unrealizedPnl >= 0 ? 'buy' : 'sell'}
+          />
+          <StatCard
+            label="활성 전략"
+            value={`${activeStrategyCount}개`}
+            sub={status.running ? '가동 중' : undefined}
+            tone="brand"
+          />
+        </View>
+
+        {/* 4. 자동매매 상태 카드 */}
         <EngineCard
           running={status.running}
           killSwitch={safety.killSwitch}
@@ -334,7 +363,7 @@ export default function HomeScreen() {
           onCardPress={() => router.push('/strategy')}
         />
 
-        {/* 4. 보유종목 */}
+        {/* 5. 보유종목 */}
         <View style={styles.section}>
           <SectionHeader
             title="보유종목"
@@ -345,6 +374,9 @@ export default function HomeScreen() {
             <EmptyState
               icon="bar-chart-outline"
               title="아직 보유한 종목이 없어요"
+              description="관심 종목을 담고 자동매매를 시작해보세요"
+              actionLabel="종목 둘러보기"
+              onAction={() => router.push('/market')}
             />
           ) : (
             <Card padding={0} style={styles.listCard}>
@@ -360,7 +392,7 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* 5. 최근 자동 체결 */}
+        {/* 6. 최근 자동 체결 */}
         <View style={[styles.section, styles.sectionLast]}>
           <SectionHeader title="최근 자동 체결" />
           {recentAutoTrades.length === 0 ? (
@@ -399,67 +431,74 @@ const styles = StyleSheet.create({
     color: Colors.text.assistive,
   },
 
-  // 헤더
+  // 인사 헤더
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     paddingTop: Spacing.lg,
     paddingBottom: Spacing.md,
+    gap: 2,
   },
   logoText: {
-    ...Type.h1,
+    ...Type.caption1,
     color: Colors.brand.primary,
+    marginBottom: Spacing.xs,
+  },
+  greeting: {
+    ...Type.h1,
+    color: Colors.text.title,
+  },
+  greetingSub: {
+    ...Type.label2,
+    color: Colors.text.alternative,
   },
 
   // 히어로 카드
   heroCard: {
-    backgroundColor: Colors.brand.tint,
-    borderRadius: Radius.lg,
-    padding: Spacing.xl,
     marginBottom: Spacing.md,
-    ...Shadow,
+    borderRadius: Radius.xxl,
+  },
+  heroRowMain: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  heroLeft: {
+    flex: 1,
   },
   heroLabel: {
     ...Type.label1,
-    color: Colors.brand.dark,
+    color: Colors.text.alternative,
     marginBottom: Spacing.xs,
   },
   heroAmount: {
-    marginBottom: Spacing.xs,
+    marginBottom: Spacing.sm,
+    fontVariant: ['tabular-nums'],
+    // 1억원(13자)도 스파크라인 옆 한 줄에 들어가도록 xl(28) 대신 24로 보정.
+    fontSize: 24,
+    lineHeight: 32,
   },
-  heroRow: {
+  heroPnlRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.lg,
   },
-  heroDivider: {
-    ...Type.label1,
-    color: Colors.text.assistive,
+  heroPnlLabel: {
+    ...Type.label2,
+    color: Colors.text.alternative,
   },
-  heroBottomRow: {
-    flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.brand.primary + '40',
-    paddingTop: Spacing.md,
-    gap: Spacing.md,
+  heroRight: {
+    alignItems: 'center',
+    marginLeft: Spacing.md,
   },
-  heroBottomItem: {
-    flex: 1,
-    gap: 2,
-  },
-  heroBottomLabel: {
+  heroSparkLabel: {
     ...Type.caption1,
-    color: Colors.brand.dark,
+    color: Colors.text.assistive,
+    marginTop: Spacing.xs,
   },
-  heroBottomValue: {
-    ...Type.label1,
-    color: Colors.text.title,
-  },
-  heroBottomSeparator: {
-    width: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.brand.primary + '40',
-    alignSelf: 'stretch',
+
+  // 스탯 카드 3분할
+  statRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
   },
 
   // 엔진 카드
@@ -532,6 +571,14 @@ const styles = StyleSheet.create({
   holdingRight: {
     alignItems: 'flex-end',
     gap: 2,
+  },
+  holdingMarkerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  holdingMarker: {
+    ...Type.caption1,
   },
   holdingPct: {
     // AmountText sm 크기로 위임

@@ -91,6 +91,7 @@ export const Radius = {
   md: 12,
   lg: 16,
   xl: 20,
+  xxl: 24,
   full: 999,
 } as const;
 
@@ -102,4 +103,15 @@ export const Shadow = Platform.select({
     shadowRadius: 12,
   },
   default: { elevation: 2 },
+});
+
+/** 브랜드 퍼플 글로우 그림자 — 히어로 카드 등 강조 카드에 사용 */
+export const GlowShadow = Platform.select({
+  ios: {
+    shadowColor: '#7C3AED',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 20,
+  },
+  default: { elevation: 6 },
 });

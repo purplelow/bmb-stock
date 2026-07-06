@@ -150,6 +150,7 @@ function EngineControlCard() {
           variant={status.running ? 'danger' : 'primary'}
           size="md"
           fullWidth
+          pill
           onPress={handleToggle}
           style={styles.engineMainBtn}
         />
@@ -157,6 +158,7 @@ function EngineControlCard() {
           label="지금 1회 실행"
           variant="secondary"
           size="md"
+          pill
           loading={tickLoading}
           disabled={tickLoading}
           onPress={handleTickNow}
@@ -278,6 +280,7 @@ export default function StrategyScreen() {
             title="전략을 만들어 자동매매를 시작해보세요"
             actionLabel="새 전략 만들기"
             onAction={() => router.push('/strategy/edit')}
+            pill
           />
         ) : (
           <View style={styles.strategyList}>
@@ -367,18 +370,15 @@ const styles = StyleSheet.create({
   engineButtons: {
     gap: Spacing.sm,
   },
-  engineMainBtn: {
-    borderRadius: Radius.md,
-  },
-  engineTickBtn: {
-    borderRadius: Radius.md,
-  },
+  engineMainBtn: {},
+  engineTickBtn: {},
   // 전략 목록
   strategyList: {
     gap: Spacing.sm,
   },
   strategyCard: {
     gap: Spacing.xs,
+    borderRadius: Radius.xl,
   },
   strategyHeader: {
     flexDirection: 'row',

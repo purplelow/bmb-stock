@@ -21,6 +21,8 @@ export interface ButtonProps {
   loading?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
+  /** true면 완전 라운드(pill) 형태로 렌더링 */
+  pill?: boolean;
   style?: ViewStyle;
 }
 
@@ -94,6 +96,7 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
+  pill = false,
   style,
 }: ButtonProps) {
   const handlePress = async () => {
@@ -112,8 +115,8 @@ export function Button({
           styles.base,
           {
             height: HEIGHT[size],
-            paddingHorizontal: PADDING_H[size],
-            borderRadius: Radius.md,
+            paddingHorizontal: pill ? PADDING_H[size] + 8 : PADDING_H[size],
+            borderRadius: pill ? Radius.full : Radius.md,
             alignSelf: fullWidth ? 'stretch' : 'flex-start',
           },
           variantStyles.container,
