@@ -7,6 +7,7 @@
  * - rt_cd !== '0' 이면 msg1을 담아 KisApiError throw.
  */
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 import { KisCredentials, MarketMode } from '@/core/types';
 import { removeItem } from '@/core/storage';
@@ -60,13 +61,15 @@ export class KisClient {
     // 'sim'은 KIS 클라이언트 대상이 아니므로 vts로 취급(방어).
     this.mode = mode;
     this.creds = creds;
-    if (mode === 'real') {
-      this.baseUrl = PROD_BASE;
-      this.throttleMs = THROTTLE_REAL_MS;
+    const isReal = mode === 'real';
+    // 웹은 CORS 때문에 KIS 직접 호출 불가 → 개발 서버의 프록시 경유(metro.config.js).
+    // 네이티브는 KIS 도메인 직접 호출.
+    if (Platform.OS === 'web') {
+      this.baseUrl = `/kis-proxy/${isReal ? 'real' : 'vts'}`;
     } else {
-      this.baseUrl = VTS_BASE;
-      this.throttleMs = THROTTLE_VTS_MS;
+      this.baseUrl = isReal ? PROD_BASE : VTS_BASE;
     }
+    this.throttleMs = isReal ? THROTTLE_REAL_MS : THROTTLE_VTS_MS;
   }
 
   private get tokenCacheKey(): string {
@@ -167,10 +170,17 @@ export class KisClient {
     }
   }
 
-  /** 토큰 캐시 읽기(SecureStore). 없거나 파싱 실패 시 null. */
+  /**
+   * 토큰 캐시 읽기. 없거나 파싱 실패 시 null.
+   * 웹은 SecureStore 미지원 → localStorage 폴백(재발급 남발로 1분 1회 제한에
+   * 걸리는 것을 방지. 웹에서는 모의 키만 쓰는 전제).
+   */
   private async readTokenCache(): Promise<CachedToken | null> {
     try {
-      const raw = await SecureStore.getItemAsync(this.tokenCacheKey);
+      const raw =
+        Platform.OS === 'web'
+          ? window.localStorage.getItem(this.tokenCacheKey)
+          : await SecureStore.getItemAsync(this.tokenCacheKey);
       if (raw == null) return null;
       return JSON.parse(raw) as CachedToken;
     } catch {
@@ -178,10 +188,15 @@ export class KisClient {
     }
   }
 
-  /** 토큰 캐시 저장(SecureStore). 실패해도 메모리 캐시로 동작하므로 무시. */
+  /** 토큰 캐시 저장. 실패해도 메모리 캐시로 동작하므로 무시. */
   private async writeTokenCache(cached: CachedToken): Promise<void> {
     try {
-      await SecureStore.setItemAsync(this.tokenCacheKey, JSON.stringify(cached));
+      const raw = JSON.stringify(cached);
+      if (Platform.OS === 'web') {
+        window.localStorage.setItem(this.tokenCacheKey, raw);
+        return;
+      }
+      await SecureStore.setItemAsync(this.tokenCacheKey, raw);
     } catch {
       // 저장 실패는 치명적이지 않음 — 다음 실행 시 재발급.
     }
