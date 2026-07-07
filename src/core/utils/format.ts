@@ -17,20 +17,24 @@ export function formatSignedKRW(n: number): string {
 
 /** 억/만 단위 압축 (예: '1.2억원', '3,450만원', '9,800원') */
 export function formatCompactKRW(n: number): string {
+  if (!Number.isFinite(n)) return '0원';
   const abs = Math.abs(n);
   const sign = n < 0 ? '-' : '';
 
   if (abs >= 1_0000_0000) {
     const eok = abs / 1_0000_0000;
-    const str = Number.isInteger(eok) ? eok.toLocaleString('ko-KR') : eok.toFixed(1).replace(/\.0$/, '');
+    // 정수면 그대로, 아니면 소수 1자리(.0은 제거)
+    const str = Number.isInteger(eok)
+      ? eok.toLocaleString('ko-KR')
+      : eok.toFixed(1).replace(/\.0$/, '');
     return sign + str + '억원';
   }
   if (abs >= 1_0000) {
-    const man = abs / 1_0000;
-    const str = Number.isInteger(man) ? man.toLocaleString('ko-KR') : man.toFixed(0);
-    return sign + Number(str).toLocaleString('ko-KR') + '만원';
+    // 만 단위 반올림 후 콤마. (이전엔 toLocaleString 결과를 다시 Number()해 NaN 발생)
+    const man = Math.round(abs / 1_0000);
+    return sign + man.toLocaleString('ko-KR') + '만원';
   }
-  return sign + abs.toLocaleString('ko-KR') + '원';
+  return sign + Math.round(abs).toLocaleString('ko-KR') + '원';
 }
 
 /** 등락률 (예: '+1.25%', '-0.30%') */

@@ -328,6 +328,7 @@ export default function HomeScreen() {
   return (
     <Screen
       scroll
+      aurora
       refreshing={loading}
       onRefresh={handleRefresh}
       bg={Colors.bg.surface}

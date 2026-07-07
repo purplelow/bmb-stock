@@ -22,7 +22,7 @@ export interface ScreenProps {
   padded?: boolean;
   /** 배경색 (기본: Colors.bg.base) */
   bg?: string;
-  /** 오로라 그라데이션 배경 (기본 base 배경일 때만 자동 적용) */
+  /** 오로라 그라데이션 배경 — 필요한 화면에서만 명시적으로 켠다(기본 꺼짐). */
   aurora?: boolean;
   style?: ViewStyle;
 }
@@ -34,11 +34,11 @@ export function Screen({
   onRefresh,
   padded = true,
   bg = Colors.bg.base,
-  aurora,
+  aurora = false,
   style,
 }: ScreenProps) {
-  // 기본 배경일 때만 오로라 자동 적용(커스텀 bg/다크 배경은 제외).
-  const showAurora = aurora ?? bg === Colors.bg.base;
+  // 오로라는 명시적으로 켠 화면(홈 등 카드 중심)에서만. 리스트 화면은 깨끗한 흰 배경 유지.
+  const showAurora = aurora;
   // 오로라가 보이려면 콘텐츠 배경을 투명하게 둔다.
   const contentBg = showAurora ? 'transparent' : bg;
 

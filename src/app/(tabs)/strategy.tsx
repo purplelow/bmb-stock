@@ -291,7 +291,7 @@ export default function StrategyScreen() {
   }
 
   return (
-    <Screen padded={false} bg={Colors.bg.base}>
+    <Screen padded={false} aurora bg={Colors.bg.base}>
       {/* 헤더 */}
       <View style={styles.header}>
         <Text style={[Type.h1, { color: Colors.text.title }]}>자동매매</Text>
