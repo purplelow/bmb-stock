@@ -12,18 +12,18 @@ export function AuroraBg() {
       <Svg width="100%" height="100%">
         <Defs>
           {/* 좌상단 퍼플 글로우 */}
-          <RadialGradient id="aurora-a" cx="12%" cy="0%" r="60%">
-            <Stop offset="0" stopColor="#8B5CF6" stopOpacity={0.13} />
+          <RadialGradient id="aurora-a" cx="10%" cy="-2%" r="65%">
+            <Stop offset="0" stopColor="#8B5CF6" stopOpacity={0.28} />
             <Stop offset="1" stopColor="#8B5CF6" stopOpacity={0} />
           </RadialGradient>
-          {/* 우상단 옅은 블루 글로우 */}
-          <RadialGradient id="aurora-b" cx="98%" cy="14%" r="55%">
-            <Stop offset="0" stopColor="#3282F5" stopOpacity={0.07} />
+          {/* 우상단 블루 글로우 */}
+          <RadialGradient id="aurora-b" cx="100%" cy="10%" r="60%">
+            <Stop offset="0" stopColor="#3282F5" stopOpacity={0.16} />
             <Stop offset="1" stopColor="#3282F5" stopOpacity={0} />
           </RadialGradient>
-          {/* 하단 은은한 퍼플 번짐 */}
-          <RadialGradient id="aurora-c" cx="50%" cy="100%" r="70%">
-            <Stop offset="0" stopColor="#A78BFA" stopOpacity={0.08} />
+          {/* 하단 퍼플 번짐 */}
+          <RadialGradient id="aurora-c" cx="50%" cy="102%" r="75%">
+            <Stop offset="0" stopColor="#A78BFA" stopOpacity={0.2} />
             <Stop offset="1" stopColor="#A78BFA" stopOpacity={0} />
           </RadialGradient>
         </Defs>
