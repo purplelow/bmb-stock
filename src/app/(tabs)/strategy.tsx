@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 
 import { Colors, Type, Spacing, Radius, Shadow } from '@/constants/theme';
 import {
@@ -18,6 +19,7 @@ import {
   AmountText,
   EmptyState,
   Button,
+  toast,
 } from '@/components/ds';
 import { useEngineStore } from '@/core/store/useEngineStore';
 import { useStrategyStore } from '@/core/store/useStrategyStore';
@@ -83,27 +85,53 @@ function EngineControlCard() {
   const handleToggle = async () => {
     if (status.running) {
       stop();
+      toast.info('자동매매를 정지했어요');
     } else {
       await start();
+      if (useEngineStore.getState().status.running) {
+        toast.success('자동매매를 시작했어요');
+      }
     }
   };
 
+  // 지금 1회 실행: 결과(체결/조건미충족/오류)를 토스트로 즉시 피드백.
   const handleTickNow = async () => {
     setTickLoading(true);
+    const before = useEngineStore.getState().status;
     try {
       await tickNow();
+      const after = useEngineStore.getState().status;
+      const orders = after.todayOrderCount - before.todayOrderCount;
+      if (after.lastError && after.lastError !== before.lastError) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+        toast.error(after.lastError);
+      } else if (orders > 0) {
+        const pnl = after.todayRealizedPnl - before.todayRealizedPnl;
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        toast.success(
+          `${orders}건 체결${pnl !== 0 ? ` · 손익 ${formatSignedKRW(pnl)}` : ''}`,
+        );
+      } else {
+        toast.info('지금은 매매 조건을 만족하는 전략이 없어요');
+      }
     } finally {
       setTickLoading(false);
     }
   };
 
   return (
-    <Card style={styles.engineCard}>
+    <Card glow={status.running} style={styles.engineCard}>
       {/* 상태 행 */}
       <View style={styles.engineStatusRow}>
         <View style={styles.engineStatusLeft}>
-          <View style={[styles.statusDot, { backgroundColor: status.running ? Colors.brand.primary : Colors.border.strong }]} />
-          <Text style={[Type.body2, { color: Colors.text.title }]}>
+          <View
+            style={[
+              styles.statusDot,
+              status.running && styles.statusDotOn,
+              { backgroundColor: status.running ? Colors.brand.primary : Colors.border.strong },
+            ]}
+          />
+          <Text style={[Type.body1, { color: Colors.text.title }]}>
             {status.running ? '자동매매 실행 중' : '자동매매 대기'}
           </Text>
         </View>
@@ -158,12 +186,16 @@ function EngineControlCard() {
           label="지금 1회 실행"
           variant="secondary"
           size="md"
+          fullWidth
           pill
           loading={tickLoading}
           disabled={tickLoading}
           onPress={handleTickNow}
           style={styles.engineTickBtn}
         />
+        <Text style={styles.tickHint}>
+          주기를 기다리지 않고 전략을 지금 한 번 평가합니다
+        </Text>
       </View>
     </Card>
   );
@@ -179,7 +211,13 @@ interface StrategyCardProps {
 
 function StrategyCard({ strategy, onPress, onToggle }: StrategyCardProps) {
   return (
-    <Card onPress={onPress} style={styles.strategyCard}>
+    <Card
+      onPress={onPress}
+      style={StyleSheet.flatten([
+        styles.strategyCard,
+        !strategy.enabled && styles.strategyCardOff,
+      ])}
+    >
       {/* 상단: 종목명 + 타입 칩 + 스위치 */}
       <View style={styles.strategyHeader}>
         <View style={styles.strategyTitleRow}>
@@ -340,9 +378,16 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  statusDotOn: {
+    // 실행 중 강조 — 브랜드색 글로우
+    shadowColor: Colors.brand.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.9,
+    shadowRadius: 5,
   },
   engineStats: {
     flexDirection: 'row',
@@ -372,6 +417,12 @@ const styles = StyleSheet.create({
   },
   engineMainBtn: {},
   engineTickBtn: {},
+  tickHint: {
+    ...Type.caption1,
+    color: Colors.text.assistive,
+    textAlign: 'center',
+    marginTop: 2,
+  },
   // 전략 목록
   strategyList: {
     gap: Spacing.sm,
@@ -379,6 +430,10 @@ const styles = StyleSheet.create({
   strategyCard: {
     gap: Spacing.xs,
     borderRadius: Radius.xl,
+  },
+  strategyCardOff: {
+    // 비활성 전략은 흐리게 — 활성/비활성 구분을 시각적으로 강조
+    opacity: 0.55,
   },
   strategyHeader: {
     flexDirection: 'row',
