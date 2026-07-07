@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
 import { AmountText, Input, Screen, Segmented, Sparkline, StockAvatar } from '@/components/ds';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
@@ -24,8 +24,6 @@ import { formatPct } from '@/core/utils/format';
 
 // 화면 진입 시 갱신할 상위 종목 수 (KIS 모의 한도 ~2건/초 — burst 최소화)
 const INITIAL_QUOTE_COUNT = 10;
-// lazy 갱신 배치 크기
-const LAZY_BATCH_SIZE = 10;
 // 스파크라인 lazy 로드 상한 (검색 결과 상위 N개만)
 const SPARKLINE_LOAD_LIMIT = 15;
 
@@ -201,28 +199,15 @@ export default function MarketScreen() {
   const [affordableOnly, setAffordableOnly] = useState(false);
   const [marketFilter, setMarketFilter] = useState<MarketFilter>('all');
   const [sparkVersion, setSparkVersion] = useState(0);
-  const { refreshQuotes } = usePortfolioStore();
+  const setWatched = usePortfolioStore((s) => s.setWatched);
+  const startPolling = usePortfolioStore((s) => s.startPolling);
   const mode = useSettingsStore((s) => s.mode);
-  const lazyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sparkLoadingRef = useRef<Set<string>>(new Set());
 
   const budgetNum = useMemo(() => {
     const n = parseInt(budget.replace(/,/g, ''), 10);
     return isNaN(n) || n < 0 ? 0 : n;
   }, [budget]);
-
-  // 화면 진입 시 상위 20개 시세 갱신
-  useEffect(() => {
-    const codes = STOCKS.slice(0, INITIAL_QUOTE_COUNT).map((s) => s.code);
-    refreshQuotes(codes).catch(() => {});
-  }, [refreshQuotes]);
-
-  // unmount 시 lazy 갱신 타이머 정리
-  useEffect(() => {
-    return () => {
-      if (lazyTimerRef.current) clearTimeout(lazyTimerRef.current);
-    };
-  }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -245,30 +230,21 @@ export default function MarketScreen() {
     return list;
   }, [search, affordableOnly, budgetNum, marketFilter]);
 
-  // 검색 결과 변경 시 보이는 종목 시세 lazy 갱신 (10개 단위)
-  const handleSearchChange = useCallback(
-    (text: string) => {
-      setSearch(text);
-      if (lazyTimerRef.current) clearTimeout(lazyTimerRef.current);
-      lazyTimerRef.current = setTimeout(() => {
-        const q = text.trim().toLowerCase();
-        const list = q
-          ? STOCKS.filter(
-              (s) => s.name.toLowerCase().includes(q) || s.code.includes(q),
-            )
-          : STOCKS.slice(0, INITIAL_QUOTE_COUNT);
+  // 화면에 보이는 상위 종목만 폴링 대상으로 지정(검색/필터에 따라 갱신).
+  const visibleCodes = useMemo(
+    () => filtered.slice(0, INITIAL_QUOTE_COUNT).map((s) => s.code),
+    [filtered],
+  );
+  useEffect(() => {
+    setWatched(visibleCodes);
+  }, [visibleCodes, setWatched]);
 
-        const batches: string[][] = [];
-        for (let i = 0; i < list.length; i += LAZY_BATCH_SIZE) {
-          batches.push(list.slice(i, i + LAZY_BATCH_SIZE).map((s) => s.code));
-        }
-        // 첫 배치만 갱신 (과호출 방지)
-        if (batches[0] && batches[0].length > 0) {
-          refreshQuotes(batches[0]).catch(() => {});
-        }
-      }, 400);
-    },
-    [refreshQuotes],
+  // 화면 포커스 동안만 폴링. 벗어나면 자동 정지(구독 해제).
+  useFocusEffect(
+    useCallback(() => {
+      const release = startPolling();
+      return release;
+    }, [startPolling]),
   );
 
   // 스파크라인 lazy 로드: sim 모드에서만, 검색 결과 상위 N개, 캐시 활용.
@@ -323,7 +299,7 @@ export default function MarketScreen() {
     <Screen padded={false} bg={Colors.bg.base}>
       <MarketHeader
         search={search}
-        onSearch={handleSearchChange}
+        onSearch={setSearch}
         budget={budget}
         onBudget={setBudget}
         affordableOnly={affordableOnly}

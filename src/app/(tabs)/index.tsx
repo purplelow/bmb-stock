@@ -37,6 +37,10 @@ import { formatKRW, formatSignedKRW, formatCompactKRW, formatTime } from '@/core
 
 // ─── 인사 헤더 ────────────────────────────────────────────────────────────────
 
+// 시장 추세 스파크라인 캐시(모듈 스코프 — 탭 재진입 시 재요청 방지)
+const TREND_CACHE_MS = 5 * 60 * 1000;
+let trendCache: { at: number; data: number[] } | null = null;
+
 function getGreeting(hour: number): string {
   if (hour >= 5 && hour < 11) return '좋은 아침이에요 ☀️';
   if (hour >= 11 && hour < 17) return '좋은 하루예요 👋';
@@ -250,14 +254,21 @@ export default function HomeScreen() {
     }, [refresh]),
   );
 
-  // 마운트 시 1회: 시장 추세용 삼성전자 일봉 로드(실패 무시)
+  // 마운트 시 1회: 시장 추세용 삼성전자 일봉 로드(실패 무시).
+  // 탭 재진입마다 재요청하지 않도록 모듈 캐시(TTL 5분) 사용 — KIS 한도 보호.
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      if (trendCache && Date.now() - trendCache.at < TREND_CACHE_MS) {
+        setTrendData(trendCache.data);
+        return;
+      }
       try {
         const candles = await getBroker().getDailyCandles('005930', 30);
-        if (!cancelled && candles.length > 0) {
-          setTrendData(candles.map((c) => c.close));
+        if (candles.length > 0) {
+          const data = candles.map((c) => c.close);
+          trendCache = { at: Date.now(), data };
+          if (!cancelled) setTrendData(data);
         }
       } catch {
         // 로드 실패는 무시 — 스파크라인 빈 상태로 유지.

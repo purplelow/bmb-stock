@@ -198,10 +198,14 @@ export interface PortfolioState {
   quotes: Record<string, Quote>;
   loading: boolean;
   lastError?: string;
-  /** 잔고 + 보유종목 시세 새로고침 */
+  /** 잔고(+보유 평가) 새로고침 — 진입/수동 시 1회, 최소 간격 가드. */
   refresh(): Promise<void>;
-  /** 임의 종목 시세 갱신 (종목 탭 등) */
+  /** 지정 종목 시세 1회 조회(신선하면 스킵). 종목 상세 등 단발성. */
   refreshQuotes(codes: string[]): Promise<void>;
+  /** 폴링 대상(화면에 보이는 종목) 설정. */
+  setWatched(codes: string[]): void;
+  /** 시세 폴링 시작. 반환된 해제 함수를 화면 이탈 시 호출(구독 카운트). */
+  startPolling(): () => void;
 }
 
 export interface StrategyState {

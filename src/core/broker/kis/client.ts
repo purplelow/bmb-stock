@@ -27,6 +27,8 @@ const THROTTLE_VTS_MS = 600; // 모의 호출 간격
 // 초당 한도 초과(EGW00201) 시 재시도
 const RATE_LIMIT_RETRIES = 2;
 const RATE_LIMIT_BACKOFF_MS = 800;
+// 토큰 발급 실패 시 회로차단 지속 시간(ms) — 이 동안 모든 KIS 호출을 즉시 거부.
+const CIRCUIT_OPEN_MS = 30_000;
 
 /** KIS API 비즈니스 에러(rt_cd != '0'). */
 export class KisApiError extends Error {
@@ -56,6 +58,11 @@ export class KisClient {
 
   private tokenMem: CachedToken | null = null;
   private tokenPromise: Promise<string> | null = null;
+
+  // 회로차단기: 토큰 발급이 실패하면 이 시각까지 KIS 호출을 전면 차단한다.
+  // 키 오류/한도 초과 시 화면들이 종목마다 토큰 발급을 재시도해 폭주하는 것을 막는다.
+  private circuitOpenUntil = 0;
+  private lastCircuitReason = '';
 
   // 직렬 호출 큐: 마지막 호출 시각 기준으로 간격 확보
   private queue: Promise<unknown> = Promise.resolve();
@@ -109,9 +116,17 @@ export class KisClient {
   async getAccessToken(): Promise<string> {
     const now = Date.now();
 
-    // 메모리 캐시
+    // 메모리 캐시(유효한 토큰이 있으면 회로 상태와 무관하게 사용)
     if (this.tokenMem && this.tokenMem.expiresAt - TOKEN_REFRESH_LEAD_MS > now) {
       return this.tokenMem.accessToken;
+    }
+
+    // 회로차단: 최근 발급 실패로 차단 중이면 네트워크 호출 없이 즉시 거부.
+    if (now < this.circuitOpenUntil) {
+      throw new KisApiError(
+        this.lastCircuitReason || 'KIS 연동 일시 중단(잠시 후 다시 시도)',
+        'CIRCUIT_OPEN',
+      );
     }
 
     // 디스크 캐시(SecureStore)
@@ -170,6 +185,11 @@ export class KisClient {
       if (this.tokenMem && this.tokenMem.expiresAt > Date.now()) {
         return this.tokenMem.accessToken;
       }
+      // 폴백할 토큰도 없으면 회로 차단 — 이후 호출은 CIRCUIT_OPEN_MS 동안 즉시 거부되어
+      // 종목별 재시도로 인한 토큰 발급 폭주를 막는다.
+      this.circuitOpenUntil = Date.now() + CIRCUIT_OPEN_MS;
+      this.lastCircuitReason =
+        err instanceof KisApiError ? err.message : '토큰 발급에 실패했습니다.';
       throw err;
     }
   }
