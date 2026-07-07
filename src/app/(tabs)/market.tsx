@@ -22,8 +22,8 @@ import { useSettingsStore } from '@/core/store/useSettingsStore';
 import { getBroker } from '@/core/broker';
 import { formatPct } from '@/core/utils/format';
 
-// 화면 진입 시 갱신할 상위 종목 수
-const INITIAL_QUOTE_COUNT = 20;
+// 화면 진입 시 갱신할 상위 종목 수 (KIS 모의 한도 ~2건/초 — burst 최소화)
+const INITIAL_QUOTE_COUNT = 10;
 // lazy 갱신 배치 크기
 const LAZY_BATCH_SIZE = 10;
 // 스파크라인 lazy 로드 상한 (검색 결과 상위 N개만)
