@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { Colors, Type, Radius, Shadow, Spacing } from '@/constants/theme';
+import { Colors, Glass, HairlineBorder, Type, Radius, Shadow, Spacing } from '@/constants/theme';
 
 export type StatCardTone = 'default' | 'brand' | 'buy' | 'sell';
 
@@ -44,10 +44,12 @@ export function StatCard({ label, value, sub, tone = 'default', style }: StatCar
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: Colors.bg.base,
+    // 반투명 표면 + 헤어라인 — 오로라 배경 위 글래스 느낌
+    backgroundColor: Glass.fill,
     borderRadius: Radius.lg,
     padding: Spacing.md,
     gap: 2,
+    ...HairlineBorder,
     ...Shadow,
   },
   label: {

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native';
 import { Colors, Spacing } from '@/constants/theme';
+import { AuroraBg } from './aurora-bg';
 
 export interface ScreenProps {
   children: React.ReactNode;
@@ -21,6 +22,8 @@ export interface ScreenProps {
   padded?: boolean;
   /** 배경색 (기본: Colors.bg.base) */
   bg?: string;
+  /** 오로라 그라데이션 배경 (기본 base 배경일 때만 자동 적용) */
+  aurora?: boolean;
   style?: ViewStyle;
 }
 
@@ -31,23 +34,20 @@ export function Screen({
   onRefresh,
   padded = true,
   bg = Colors.bg.base,
+  aurora,
   style,
 }: ScreenProps) {
-  const containerStyle: ViewStyle = {
-    flex: 1,
-    backgroundColor: bg,
-  };
-
-  const contentStyle: ViewStyle = {
-    flex: scroll ? undefined : 1,
-    paddingHorizontal: padded ? Spacing.page : 0,
-  };
+  // 기본 배경일 때만 오로라 자동 적용(커스텀 bg/다크 배경은 제외).
+  const showAurora = aurora ?? bg === Colors.bg.base;
+  // 오로라가 보이려면 콘텐츠 배경을 투명하게 둔다.
+  const contentBg = showAurora ? 'transparent' : bg;
 
   if (scroll) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: bg }]}>
+        {showAurora ? <AuroraBg /> : null}
         <ScrollView
-          style={{ flex: 1, backgroundColor: bg }}
+          style={{ flex: 1, backgroundColor: contentBg }}
           contentContainerStyle={[{ paddingHorizontal: padded ? Spacing.page : 0 }, style]}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -67,8 +67,20 @@ export function Screen({
   }
 
   return (
-    <SafeAreaView style={[styles.safe, containerStyle]}>
-      <View style={[contentStyle, style]}>{children}</View>
+    <SafeAreaView style={[styles.safe, { backgroundColor: bg }]}>
+      {showAurora ? <AuroraBg /> : null}
+      <View
+        style={[
+          {
+            flex: 1,
+            backgroundColor: contentBg,
+            paddingHorizontal: padded ? Spacing.page : 0,
+          },
+          style,
+        ]}
+      >
+        {children}
+      </View>
     </SafeAreaView>
   );
 }

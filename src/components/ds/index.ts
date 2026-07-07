@@ -50,3 +50,5 @@ export type { StatCardProps, StatCardTone } from './stat-card';
 
 export { StockAvatar } from './stock-avatar';
 export type { StockAvatarProps } from './stock-avatar';
+
+export { AuroraBg } from './aurora-bg';

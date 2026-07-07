@@ -70,7 +70,7 @@ interface HeroCardProps {
 
 function HeroCard({ totalAsset, todayPnl, todayPnlRate, trendData }: HeroCardProps) {
   return (
-    <Card glow padding={Spacing.xl} style={styles.heroCard}>
+    <Card glow variant="glass" padding={Spacing.xl} style={styles.heroCard}>
       <View style={styles.heroRowMain}>
         <View style={styles.heroLeft}>
           <Text style={styles.heroLabel}>총자산</Text>

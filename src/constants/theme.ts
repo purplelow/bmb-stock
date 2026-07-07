@@ -3,7 +3,7 @@
  * 자체 팔레트: 딥 퍼플 브랜드 + 매수 빨강 / 매도 파랑 (한국 증시 관례)
  * 폰트: Pretendard (Regular 400 / Medium 500 / SemiBold 600 / Bold 700, SIL OFL)
  */
-import { Platform, TextStyle } from 'react-native';
+import { Platform, StyleSheet, TextStyle } from 'react-native';
 
 export const Colors = {
   brand: {
@@ -115,3 +115,35 @@ export const GlowShadow = Platform.select({
   },
   default: { elevation: 6 },
 });
+
+/** 은은한 확산 글로우 — 글래스 카드의 부드러운 떠 있는 느낌 */
+export const SoftGlow = Platform.select({
+  ios: {
+    shadowColor: '#7C3AED',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 26,
+  },
+  default: { elevation: 3 },
+});
+
+/**
+ * 글래스모피즘(라이트) 토큰 — 반투명 표면 + 브랜드 헤어라인.
+ * 오로라 배경 위에 얹으면 은은한 유리 질감이 난다.
+ */
+export const Glass = {
+  fill: 'rgba(255,255,255,0.72)',
+  border: 'rgba(124,58,237,0.14)',
+} as const;
+
+/** 그라데이션 스톱 모음(react-native-svg / 배경 오로라용) */
+export const Gradients = {
+  brand: ['#8B5CF6', '#7C3AED'] as const,
+  aurora: ['#8B5CF6', '#3282F5'] as const,
+} as const;
+
+/** 모든 카드에 공통으로 얹는 은은한 브랜드 헤어라인(라이트 글래스 느낌) */
+export const HairlineBorder = {
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: Glass.border,
+} as const;

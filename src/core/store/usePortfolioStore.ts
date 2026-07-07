@@ -8,13 +8,13 @@
  * - 연속 실패가 누적되면 자동 정지 + 백오프 — 어떤 이유든 호출 폭주를 원천 차단.
  * - 잔고는 진입/수동 시 1회만(refresh), 최소 간격 가드.
  */
-import { create } from 'zustand';
+import { create } from "zustand";
 
-import { PortfolioState, Quote } from '@/core/types';
-import { getBroker } from '@/core/broker';
+import { PortfolioState, Quote } from "@/core/types";
+import { getBroker } from "@/core/broker";
 
 /** 폴링 기본 주기(ms) */
-const POLL_BASE_MS = 4000;
+const POLL_BASE_MS = 10000;
 /** 연속 실패 시 백오프 상한(ms) */
 const POLL_MAX_MS = 30_000;
 /** 이 횟수 이상 연속 실패하면 폴링을 멈춘다(폭주 방지). */
@@ -63,7 +63,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => {
       backoffMs = Math.min(POLL_MAX_MS, backoffMs * 2);
       if (consecFail >= MAX_CONSEC_FAILURES) {
         stopLoop();
-        set({ lastError: '시세 갱신을 잠시 멈췄어요. 당겨서 새로고침하면 다시 시도합니다.' });
+        set({ lastError: "시세 갱신을 잠시 멈췄어요. 당겨서 새로고침하면 다시 시도합니다." });
       }
     } else {
       consecFail = 0;
@@ -151,5 +151,5 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => {
 });
 
 function errMsg(err: unknown): string {
-  return err instanceof Error ? err.message : '알 수 없는 오류가 발생했습니다.';
+  return err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다.";
 }
