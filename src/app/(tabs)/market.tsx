@@ -80,14 +80,12 @@ function MarketHeader({
           시뮬레이션 모드 — 실제 주가가 아닌 가상 생성 시세입니다
         </Text>
       )}
-      <View style={styles.searchPillWrap}>
-        <Input
-          value={search}
-          onChangeText={onSearch}
-          placeholder="종목명 또는 코드 검색"
-          style={styles.searchInput}
-        />
-      </View>
+      <Input
+        value={search}
+        onChangeText={onSearch}
+        placeholder="종목명 또는 코드 검색"
+        style={styles.searchInput}
+      />
       <View style={styles.budgetRow}>
         <Input
           value={budget}
@@ -358,13 +356,8 @@ const styles = StyleSheet.create({
     color: Colors.text.assistive,
     marginTop: -2,
   },
-  searchPillWrap: {
-    borderRadius: Radius.full,
-    overflow: 'hidden',
-    marginBottom: Spacing.xs,
-  },
   searchInput: {
-    marginBottom: 0,
+    marginBottom: Spacing.xs,
   },
   budgetRow: {
     flexDirection: 'row',
@@ -376,9 +369,9 @@ const styles = StyleSheet.create({
   },
   affordChip: {
     paddingHorizontal: Spacing.md,
-    height: 40,
+    height: 48,
     borderRadius: Radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Colors.border.base,
     alignItems: 'center',
     justifyContent: 'center',
