@@ -5,8 +5,9 @@ import { ColorValue, Platform, View, StyleSheet } from 'react-native';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 
 /**
- * 활성 탭 아이콘 위 인디케이터 바(4x16, brand.primary) + 아이콘을 감싸는 렌더러.
- * focused일 때만 아이콘 위에 작은 라운드 바를 표시한다.
+ * 활성 탭 아이콘 뒤 글래스 필(pill) 렌더러.
+ * focused일 때만 아이콘 뒤에 은은한 퍼플 프로스티드 타일(헤어라인 + 소프트 글로우)을 깐다.
+ * 탭바 높이/라벨 스타일은 건드리지 않는다(라벨 잘림 재발 금지).
  */
 function makeTabIcon(iconName: React.ComponentProps<typeof Ionicons>['name']) {
   return function TabIcon({
@@ -20,7 +21,7 @@ function makeTabIcon(iconName: React.ComponentProps<typeof Ionicons>['name']) {
   }) {
     return (
       <View style={styles.iconWrap}>
-        <View style={[styles.indicator, focused && styles.indicatorActive]} />
+        {focused && <View style={styles.glassPill} />}
         <Ionicons name={iconName} color={color as string} size={size} />
       </View>
     );
@@ -87,19 +88,30 @@ const styles = StyleSheet.create({
   iconWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    // 인디케이터 바(16) + 바-아이콘 간격(4) 만큼 위쪽 공간 확보.
-    // 탭바 높이/패딩은 건드리지 않는다(라벨 잘림 재발 금지).
-    paddingTop: 6,
+    // 아이콘 주변에 글래스 필이 감쌀 여백. 탭바 높이/패딩은 건드리지 않는다.
+    paddingHorizontal: 16,
+    paddingVertical: 6,
   },
-  indicator: {
+  // 활성 탭 뒤 은은한 퍼플 글래스 타일
+  glassPill: {
     position: 'absolute',
-    top: -6,
-    width: 16,
-    height: 4,
-    borderRadius: Radius.full,
-    backgroundColor: 'transparent',
-  },
-  indicatorActive: {
-    backgroundColor: Colors.brand.primary,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.brand.tint,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.brand.primary + '40', // 25% 브랜드 테두리
+    ...Platform.select({
+      ios: {
+        shadowColor: Colors.brand.primary,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.22,
+        shadowRadius: 6,
+      },
+      android: { elevation: 3 },
+      default: {},
+    }),
   },
 });
