@@ -353,13 +353,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.page,
     paddingTop: Spacing.lg,
     paddingBottom: Spacing.md,
-    backgroundColor: Colors.bg.base,
+    // 배경 없음 — 오로라가 헤더 뒤로 자연스럽게 이어지도록(홈과 동일).
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: Spacing.page,
+    paddingTop: Spacing.md,
     paddingBottom: Spacing.xxl * 2,
     gap: Spacing.lg,
   },
